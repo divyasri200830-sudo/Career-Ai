@@ -1,0 +1,5 @@
+const store={get(k,f=null){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}},set(k,v){localStorage.setItem(k,JSON.stringify(v))}};
+function logout(){localStorage.removeItem('careeraiUser');location.href='login.html'}
+function nav(active){document.querySelector('header').innerHTML=`<nav class="nav container"><a class="brand" href="index.html"><b>↗</b> CareerAI</a><div class="navlinks"><a class="${active==='profile'?'active':''}" href="profile.html">Profile</a><a class="${active==='resume'?'active':''}" href="resume.html">Resume</a><a class="${active==='jobs'?'active':''}" href="jobs.html">Find jobs</a><a class="${active==='tracker'?'active':''}" href="tracker.html">Applications</a></div><button class="user-btn" onclick="logout()">Log out</button></nav>`}
+function initShell(active){if(!localStorage.getItem('careeraiUser'))location.href='login.html';else nav(active)}
+function toast(message){let el=document.querySelector('.toast');if(!el){el=document.createElement('div');el.className='toast';document.body.appendChild(el)}el.textContent=message;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2500)}
