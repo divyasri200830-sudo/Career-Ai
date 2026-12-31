@@ -1,0 +1,632 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CareerAI Admin</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+
+<style>
+:root{
+--ink:#17231f;--cream:#f8f7f1;--mint:#d9f2e2;
+--lime:#c7ef75;--orange:#ff835b;--muted:#66716c;--line:#dce2dc
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:'DM Sans',sans-serif}
+h1,h2,h3,.brand{font-family:'Space Grotesk',sans-serif}
+.sidebar{position:fixed;inset:0 auto 0 0;width:245px;background:var(--ink);color:white;padding:28px 18px;z-index:10}
+.brand{font-size:22px;font-weight:700;margin-bottom:55px}
+.brand b{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--lime);color:var(--ink);margin-right:7px}
+.sidebar small{color:#aebbb4;letter-spacing:1.3px;font-size:10px;font-weight:700}
+.sidebar nav{margin-top:20px}
+.sidebar nav a{display:block;padding:14px;margin:7px 0;border-radius:10px;text-decoration:none;color:#c4cec8;font-size:14px}
+.sidebar nav a.active,.sidebar nav a:hover{background:#31443a;color:var(--lime)}
+#logout{position:absolute;bottom:25px;left:18px;width:calc(100% - 36px);border:1px solid #526159;background:transparent;color:white;padding:13px;border-radius:999px;cursor:pointer;font-weight:700;font-family:inherit}
+.site-nav{margin-left:245px;padding:14px 35px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.site-nav-brand{font-family:'Space Grotesk';font-weight:700;font-size:19px}
+.site-nav-links{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.site-nav a{text-decoration:none;color:var(--ink);font-size:13px;font-weight:700;padding:10px 15px;border-radius:30px}
+.site-nav a:hover{background:var(--mint)}
+.site-nav .view-site{background:var(--ink);color:white}
+.site-nav .admin-home{background:var(--mint);color:var(--ink)}
+main{margin-left:245px;padding:30px 45px;max-width:1500px}
+header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:35px;flex-wrap:wrap}
+header small{color:var(--muted);font-size:10px;font-weight:700;letter-spacing:1.3px}
+header h1{font-size:36px;margin:8px 0 0;letter-spacing:-1.5px}
+.account{background:white;padding:12px 18px;border:1px solid var(--line);border-radius:999px;font-size:12px}
+.welcome{background:var(--mint);padding:32px;border-radius:20px;margin-bottom:30px;display:flex;justify-content:space-between;align-items:center;gap:20px}
+.welcome h2{font-size:27px;margin:0}
+.welcome p{color:var(--muted);font-size:14px;margin-top:10px}
+.welcome-icon{width:75px;height:75px;background:var(--lime);border-radius:50%;display:grid;place-items:center;font-size:35px}
+.section-title{margin:35px 0 18px;font-size:21px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card,.panel{background:white;padding:23px;border:1px solid var(--line);border-radius:18px}
+.card p{color:var(--muted);font-size:13px;margin:0 0 10px}
+.card h2{font-size:27px;margin:0}
+.card-icon{font-size:20px;margin-bottom:18px}
+.panel{margin-top:20px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.panel-head h2{margin:0;font-size:21px}
+.btn{border:0;padding:12px 17px;border-radius:999px;font-weight:700;font-family:inherit;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.primary{background:var(--ink);color:white}
+.primary:hover{background:#31443a}
+.outline{background:white;border:1px solid var(--line);color:var(--ink)}
+.danger,.user-delete-btn{background:#fff0eb;color:#b64b2c}
+.user-delete-btn{border:1px solid #ffd5c8;padding:11px 17px;border-radius:999px;font-weight:700;font-family:inherit;cursor:pointer}
+.user-delete-btn:hover{background:#ffe0d7}
+.user-delete-btn:disabled{opacity:.5;cursor:not-allowed}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:flex;flex-direction:column;gap:7px}
+.field.full{grid-column:1/-1}
+.field label{font-size:12px;font-weight:700;color:var(--muted)}
+.field input,.field select,.field textarea,.search{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;color:var(--ink);outline:none}
+.field input:focus,.field select:focus,.field textarea:focus,.search:focus{border-color:#73947e}
+.field textarea{min-height:95px;resize:vertical}
+.form-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.jobs-list{display:grid;gap:12px}
+.job{border:1px solid var(--line);border-radius:14px;padding:17px;background:#fff}
+.job-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.job h3{margin:0 0 7px;font-size:18px}
+.job p{font-size:13px;color:var(--muted);margin:5px 0;overflow-wrap:anywhere}
+.job-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.job-actions button{font-size:12px;padding:9px 13px}
+.tag{display:inline-block;padding:6px 10px;border-radius:30px;background:#e7f5e9;color:#34744c;font-size:11px;font-weight:700}
+.tag.draft{background:#fff4df;color:#956a19}
+.tag.closed{background:#fce8e5;color:#a3473b}
+.empty{padding:30px;text-align:center;color:var(--muted);font-size:14px}
+.bottom-note{margin-top:30px;background:var(--ink);color:white;padding:25px;border-radius:18px}
+.bottom-note p{color:#aebbb4;font-size:13px;margin-bottom:0}
+.hidden{display:none!important}
+#message{margin:12px 0;font-size:13px;color:var(--muted)}
+.user-card{display:flex;align-items:center;gap:18px;padding:18px;background:#fff;border:1px solid var(--line);border-radius:16px;flex-wrap:wrap}
+.user-avatar{width:65px;height:65px;min-width:65px;border-radius:50%;object-fit:cover;background:var(--mint);display:grid;place-items:center;font-size:24px;font-weight:700;color:var(--ink)}
+.user-details{flex:1;min-width:180px}
+.user-details h3{margin:0 0 7px;font-size:18px}
+.user-details p{margin:4px 0;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.user-label{display:inline-block;background:#e7f5e9;color:#34744c;padding:6px 11px;border-radius:20px;font-size:11px;font-weight:700}
+.success-overlay{position:fixed;inset:0;z-index:9999;background:rgba(12,25,19,.72);backdrop-filter:blur(9px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;visibility:hidden;transition:.35s}
+.success-overlay.show{opacity:1;visibility:visible}
+.success-box{position:relative;overflow:hidden;width:100%;max-width:420px;background:#fff;border-radius:28px;padding:40px 25px;text-align:center;transform:translateY(35px) scale(.92);transition:.45s cubic-bezier(.2,.8,.2,1)}
+.success-overlay.show .success-box{transform:translateY(0) scale(1)}
+.success-circle{width:90px;height:90px;margin:0 auto 22px;border-radius:50%;background:#e3f8e9;display:grid;place-items:center;box-shadow:0 0 0 10px #f0fbf2;animation:successPop .6s .2s both}
+.success-circle svg{width:48px;height:48px;stroke:#249653;stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:70;stroke-dashoffset:70;animation:drawCheck .7s .6s ease forwards}
+@keyframes successPop{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes drawCheck{to{stroke-dashoffset:0}}
+.success-box h2{font-size:27px;margin:0 0 10px;color:var(--ink)}
+.success-box p{font-size:14px;color:var(--muted);line-height:1.6}
+.accepted-candidate{margin:22px 0;padding:15px;background:#f0f8f1;border:1px solid #d9efdd;border-radius:15px}
+.accepted-candidate strong{display:block;font-size:16px;margin-bottom:5px}
+.accepted-candidate span{font-size:12px;color:var(--muted)}
+.success-close{width:100%;background:var(--ink);color:white;padding:14px;border:0;border-radius:30px;font-weight:700;cursor:pointer;font-family:inherit}
+.confetti-piece{position:absolute;top:-15px;width:9px;height:13px;border-radius:3px;animation:confettiFall 2.5s linear forwards;pointer-events:none}
+@keyframes confettiFall{to{transform:translate(var(--drift),450px) rotate(720deg);opacity:0}}
+.admin-toast{position:fixed;right:25px;bottom:25px;z-index:10000;background:var(--ink);color:white;padding:16px 22px;border-radius:14px;font-size:13px;font-weight:600;box-shadow:0 10px 35px #0002;transform:translateY(100px);opacity:0;transition:.35s}
+.admin-toast.show{transform:translateY(0);opacity:1}
+@media(max-width:900px){.cards{grid-template-columns:1fr 1fr}.site-nav{padding:12px 15px}}
+@media(max-width:760px){
+.sidebar{width:75px;padding:20px 8px}
+.brand{font-size:0;text-align:center;margin-bottom:40px}
+.brand b{margin:0}
+.sidebar small{display:none}
+.sidebar nav a{font-size:0;text-align:center;padding:15px 5px}
+.sidebar nav a::first-letter{font-size:18px}
+#logout{left:7px;width:61px;font-size:0}
+#logout::after{content:"↪";font-size:20px}
+.site-nav{margin-left:75px;padding:12px}
+.site-nav-brand{width:100%}
+.site-nav-links{gap:3px}
+.site-nav a{font-size:11px;padding:8px}
+main{margin-left:75px;padding:22px 15px}
+header h1{font-size:26px}
+.account{max-width:100%;overflow-wrap:anywhere}
+.welcome{padding:22px}
+.welcome h2{font-size:21px}
+.welcome-icon{display:none}
+.cards{grid-template-columns:1fr}
+.form-grid{grid-template-columns:1fr}
+.field.full{grid-column:auto}
+}
+</style>
+</head>
+
+<body>
+<aside class="sidebar">
+<div class="brand"><b>C</b> CareerAI</div>
+<small>OWNER ADMIN</small>
+<nav>
+<a href="#dashboard" class="active" data-page="dashboard">◫ Dashboard</a>
+<a href="#jobs" data-page="jobs">▤ Jobs</a>
+<a href="#users" data-page="users">♙ Users</a>
+<a href="#applications" data-page="applications">▣ Applications</a>
+</nav>
+<button id="logout">↪ Logout</button>
+</aside>
+
+<div class="site-nav">
+<div class="site-nav-brand">CareerAI <span style="color:#73947e">/ Admin</span></div>
+<nav class="site-nav-links">
+<a href="#dashboard" class="admin-home" id="adminHomeBtn">◫ Admin Dashboard</a>
+<a href="index.html" class="view-site">View Website ↗</a>
+</nav>
+</div>
+
+<main>
+<header>
+<div><small>OWNER CONTROL PANEL</small><h1 id="pageTitle">Dashboard.</h1></div>
+<div class="account" id="email">Checking login...</div>
+</header>
+
+<section id="dashboardPage">
+<section class="welcome">
+<div><h2>Welcome back, Admin.</h2><p>Manage your CareerAI Jobs platform from one place.</p></div>
+<div class="welcome-icon">✦</div>
+</section>
+<h2 class="section-title">Overview</h2>
+<section class="cards">
+<div class="card"><div class="card-icon">▤</div><p>Total Jobs</p><h2 id="totalJobs">0</h2></div>
+<div class="card"><div class="card-icon">✓</div><p>Published Jobs</p><h2 id="publishedJobs">0</h2></div>
+<div class="card"><div class="card-icon">◷</div><p>Draft Jobs</p><h2 id="draftJobs">0</h2></div>
+<div class="card"><div class="card-icon">♙</div><p>Total Users</p><h2 id="totalUsers">0</h2></div>
+<div class="card"><div class="card-icon">▣</div><p>Applications</p><h2 id="totalApplicationsCard">0</h2></div>
+<div class="card"><div class="card-icon">◷</div><p>Pending Applications</p><h2 id="pendingApplicationsCard">0</h2></div>
+</section>
+<section class="bottom-note"><h3>CareerAI Administration</h3><p>Your platform management workspace. Use View Website to visit your public website.</p></section>
+</section>
+
+<section id="jobsPage" class="hidden">
+<div class="panel">
+<div class="panel-head"><h2 id="formTitle">Add New Job</h2><span class="tag">Job Management</span></div>
+<form id="jobForm">
+<input type="hidden" id="jobId">
+<div class="form-grid">
+<div class="field"><label>Job Title *</label><input id="title" required placeholder="Frontend Developer"></div>
+<div class="field"><label>Company *</label><input id="company" required placeholder="Company name"></div>
+<div class="field"><label>Location</label><input id="location" placeholder="Chennai / Remote"></div>
+<div class="field"><label>Job Type</label><select id="jobType"><option>Full Time</option><option>Part Time</option><option>Internship</option><option>Contract</option><option>Graduate Program</option></select></div>
+<div class="field"><label>Salary</label><input id="salary" placeholder="₹3 LPA - ₹5 LPA"></div>
+<div class="field"><label>Application URL</label><input id="applyUrl" type="url" placeholder="https://example.com/apply"></div>
+<div class="field full"><label>Job Description</label><textarea id="description" placeholder="Describe the job..."></textarea></div>
+<div class="field full"><label>Requirements</label><textarea id="requirements" placeholder="Skills and qualifications..."></textarea></div>
+<div class="field"><label>Status</label><select id="jobStatus"><option value="draft">Draft</option><option value="published">Published</option><option value="closed">Closed</option></select></div>
+</div>
+<div class="form-actions"><button class="btn primary" type="submit" id="saveBtn">Save Job</button><button class="btn outline" type="button" id="cancelEdit">Clear</button></div>
+<div id="message"></div>
+</form>
+</div>
+<div class="panel">
+<div class="panel-head"><h2>All Jobs</h2><button class="btn outline" id="refreshJobs">↻ Refresh</button></div>
+<input class="search" id="jobSearch" placeholder="Search jobs or companies...">
+<div id="jobsList" class="jobs-list" style="margin-top:18px">Loading jobs...</div>
+</div>
+</section>
+
+<section id="usersPage" class="hidden">
+<div class="panel">
+<div class="panel-head"><h2>All Users</h2><button class="btn outline" id="refreshUsers">↻ Refresh</button></div>
+<input class="search" id="userSearch" placeholder="Search name, email or college...">
+<div id="usersList" class="jobs-list" style="margin-top:18px">Loading users...</div>
+</div>
+</section>
+
+<section id="applicationsPage" class="hidden">
+<div class="panel">
+<div class="panel-head"><h2>All Applications</h2><button class="btn outline" id="refreshApplications">↻ Refresh</button></div>
+<div class="cards" style="margin-bottom:20px">
+<div class="card"><p>Total Applications</p><h2 id="totalApplications">0</h2></div>
+<div class="card"><p>Pending</p><h2 id="pendingApplications">0</h2></div>
+<div class="card"><p>Shortlisted</p><h2 id="shortlistedApplications">0</h2></div>
+</div>
+<input class="search" id="applicationSearch" placeholder="Search student or job...">
+<div id="applicationsList" class="jobs-list" style="margin-top:18px">Loading applications...</div>
+</div>
+</section>
+</main>
+
+<div class="success-overlay" id="successOverlay">
+<div class="success-box">
+<div id="confettiArea"></div>
+<div class="success-circle"><svg viewBox="0 0 52 52"><path d="M10 27 L21 38 L43 14"/></svg></div>
+<h2>You're All Set!</h2>
+<p>This application has been successfully accepted. A new opportunity begins here!</p>
+<div class="accepted-candidate"><strong id="acceptedName">Student Name</strong><span id="acceptedJob">Job Position</span></div>
+<button class="success-close" onclick="closeSuccess()">Continue to Dashboard →</button>
+</div>
+</div>
+<div class="admin-toast" id="adminToast"></div>
+
+<script>
+const db=window.supabase.createClient(
+    window.CAREERAI_SUPABASE_URL,
+    window.CAREERAI_SUPABASE_PUBLISHABLE_KEY
+);
+
+let jobs=[],students=[],applications=[],toastTimer;
+const $=id=>document.getElementById(id);
+const OWNER_UID="23be155d-ff7a-4827-a7dd-e0959ce4dd19";
+
+// AUTHENTICATION
+async function init(){
+    try{
+        const {data,error}=await db.auth.getSession();
+        if(error)throw error;
+
+        const user=data.session?.user;
+        if(!user){
+            location.replace("login.html");
+            return;
+        }
+
+        let isAdmin=user.id===OWNER_UID;
+
+        if(!isAdmin){
+            const {data:admin,error:adminError}=await db
+                .from("admin_users")
+                .select("user_id")
+                .eq("user_id",user.id)
+                .maybeSingle();
+
+            if(adminError)throw adminError;
+            isAdmin=!!admin;
+        }
+
+        if(!isAdmin){
+            document.body.innerHTML=`
+                <h1 style="text-align:center;margin:100px">Access Denied</h1>
+                <p style="text-align:center">You don't have admin permission.</p>
+                <p style="text-align:center"><a href="index.html">Back to Website</a></p>`;
+            return;
+        }
+
+        $("email").textContent=user.email||"Admin";
+
+        await Promise.all([loadJobs(),loadStudents(),loadApplications()]);
+    }catch(e){
+        console.error("Admin initialization error:",e);
+        $("email").textContent="Login error";
+        showToast("Admin verification failed: "+e.message);
+    }
+}
+
+// NAVIGATION
+function showPage(page){
+    document.querySelectorAll(".sidebar nav a").forEach(a=>{
+        a.classList.toggle("active",a.dataset.page===page);
+    });
+    ["dashboard","jobs","users","applications"].forEach(name=>{
+        $(name+"Page").classList.toggle("hidden",name!==page);
+    });
+    const titles={dashboard:"Dashboard.",jobs:"Job Management.",users:"Users.",applications:"Applications."};
+    $("pageTitle").textContent=titles[page];
+    if(page==="jobs")loadJobs();
+    if(page==="users")loadStudents();
+    if(page==="applications")loadApplications();
+    window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll(".sidebar nav a").forEach(link=>{
+    link.addEventListener("click",e=>{e.preventDefault();showPage(link.dataset.page)});
+});
+$("adminHomeBtn").addEventListener("click",e=>{e.preventDefault();showPage("dashboard")});
+
+// SAFE HTML
+function escapeHTML(value){
+    return String(value??"").replace(/[&<>"']/g,char=>({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    })[char]);
+}
+
+// JOBS
+async function loadJobs(){
+    $("jobsList").innerHTML='<div class="empty">Loading jobs...</div>';
+    const {data,error}=await db.from("jobs").select("*").order("created_at",{ascending:false});
+    if(error){
+        $("jobsList").innerHTML='<div class="empty">Could not load jobs: '+escapeHTML(error.message)+'</div>';
+        return;
+    }
+    jobs=data||[];
+    $("totalJobs").textContent=jobs.length;
+    $("publishedJobs").textContent=jobs.filter(j=>j.status==="published").length;
+    $("draftJobs").textContent=jobs.filter(j=>j.status==="draft").length;
+    renderJobs();
+}
+function renderJobs(){
+    const q=$("jobSearch").value.toLowerCase();
+    const filtered=jobs.filter(j=>(j.title+" "+j.company+" "+(j.location||"")).toLowerCase().includes(q));
+    if(!filtered.length){$("jobsList").innerHTML='<div class="empty">No jobs found.</div>';return}
+    $("jobsList").innerHTML=filtered.map(j=>`
+    <article class="job">
+        <div class="job-top"><div>
+            <h3>${escapeHTML(j.title)}</h3>
+            <p>${escapeHTML(j.company)} · ${escapeHTML(j.location||"Location not specified")}</p>
+            <p>${escapeHTML(j.job_type||"Full Time")} · ${escapeHTML(j.salary||"Salary not specified")}</p>
+        </div><span class="tag ${escapeHTML(j.status)}">${escapeHTML((j.status||"draft").toUpperCase())}</span></div>
+        <div class="job-actions">
+            <button class="btn outline" onclick="editJob('${j.id}')">Edit</button>
+            <button class="btn outline" onclick="changeStatus('${j.id}','${j.status==="published"?"draft":"published"}')">${j.status==="published"?"Unpublish":"Publish"}</button>
+            <button class="btn outline" onclick="changeStatus('${j.id}','closed')">Close</button>
+            <button class="btn danger" onclick="deleteJob('${j.id}')">Delete</button>
+        </div>
+    </article>`).join("");
+}
+$("jobForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const id=$("jobId").value;
+    const job={
+        title:$("title").value.trim(),company:$("company").value.trim(),
+        location:$("location").value.trim(),job_type:$("jobType").value,
+        salary:$("salary").value.trim(),apply_url:$("applyUrl").value.trim(),
+        description:$("description").value.trim(),requirements:$("requirements").value.trim(),
+        status:$("jobStatus").value
+    };
+    $("saveBtn").disabled=true;$("saveBtn").textContent="Saving...";
+    try{
+        const result=id?await db.from("jobs").update(job).eq("id",id):await db.from("jobs").insert(job);
+        if(result.error)throw result.error;
+        showToast(id?"Job updated successfully!":"Job added successfully!");
+        resetForm();await loadJobs();
+    }catch(error){showToast("Error: "+error.message)}
+    finally{$("saveBtn").disabled=false;$("saveBtn").textContent="Save Job"}
+});
+function editJob(id){
+    const j=jobs.find(item=>item.id===id);if(!j)return;
+    $("jobId").value=j.id;$("title").value=j.title||"";$("company").value=j.company||"";
+    $("location").value=j.location||"";$("jobType").value=j.job_type||"Full Time";
+    $("salary").value=j.salary||"";$("applyUrl").value=j.apply_url||"";
+    $("description").value=j.description||"";$("requirements").value=j.requirements||"";
+    $("jobStatus").value=j.status||"draft";
+    $("formTitle").textContent="Edit Job";$("saveBtn").textContent="Update Job";
+    $("jobForm").scrollIntoView({behavior:"smooth"});
+}
+function resetForm(){
+    $("jobForm").reset();$("jobId").value="";
+    $("formTitle").textContent="Add New Job";$("saveBtn").textContent="Save Job";
+}
+$("cancelEdit").onclick=resetForm;
+async function changeStatus(id,status){
+    const {error}=await db.from("jobs").update({status}).eq("id",id);
+    if(error){showToast(error.message);return}
+    await loadJobs();showToast("Job status updated!");
+}
+async function deleteJob(id){
+    if(!confirm("Are you sure you want to delete this job?"))return;
+    const {error}=await db.from("jobs").delete().eq("id",id);
+    if(error){showToast(error.message);return}
+    await loadJobs();showToast("Job deleted.");
+}
+
+// USERS
+async function loadStudents(){
+    $("usersList").innerHTML='<div class="empty">Loading users...</div>';
+    const {data,error}=await db.from("student_profiles").select("*").order("created_at",{ascending:false});
+    if(error){
+        $("usersList").innerHTML='<div class="empty">Could not load users: '+escapeHTML(error.message)+'</div>';
+        return;
+    }
+    students=data||[];
+    $("totalUsers").textContent=students.length;
+    renderStudents();
+}
+function renderStudents(){
+    const q=$("userSearch").value.toLowerCase();
+    const filtered=students.filter(s=>[
+        s.full_name,s.email,s.phone,s.college,s.course
+    ].join(" ").toLowerCase().includes(q));
+    if(!filtered.length){$("usersList").innerHTML='<div class="empty">No users found.</div>';return}
+    $("usersList").innerHTML=filtered.map(s=>{
+        const name=s.full_name||"User";
+        const initial=escapeHTML(name.trim().charAt(0).toUpperCase());
+        const avatar=s.avatar_url
+            ?`<img class="user-avatar" src="${escapeHTML(s.avatar_url)}" alt="${escapeHTML(name)}" onerror="this.outerHTML='<div class=\\'user-avatar\\'>${initial}</div>'">`
+            :`<div class="user-avatar">${initial}</div>`;
+        return `
+        <article class="user-card">
+            ${avatar}
+            <div class="user-details">
+                <h3>${escapeHTML(name)}</h3>
+                <p>✉ ${escapeHTML(s.email||"Email not provided")}</p>
+                <p>☎ ${escapeHTML(s.phone||"Not provided")}</p>
+                <p>College: ${escapeHTML(s.college||"Not provided")}</p>
+                <p>Course: ${escapeHTML(s.course||"Not provided")}</p>
+                <p>Graduation: ${escapeHTML(s.graduation_year||"Not provided")}</p>
+            </div>
+            <span class="user-label">CAREERAI USER</span>
+            <button class="user-delete-btn" onclick="deleteStudent('${escapeHTML(s.user_id)}',this)">Delete User</button>
+        </article>`;
+    }).join("");
+}
+
+// PERMANENT USER DELETE - FIXED PAYLOAD
+async function deleteStudent(userId,button){
+    if(!userId){
+        showToast("User ID missing.");
+        return;
+    }
+
+    const student=students.find(s=>s.user_id===userId);
+    const name=student?.full_name||student?.email||"this user";
+
+    if(!confirm(`Permanently delete ${name}?\n\nTheir login account, profile and applications will be deleted.\n\nThis action cannot be undone.`)){
+        return;
+    }
+
+    if(button){
+        button.disabled=true;
+        button.textContent="Deleting...";
+    }
+
+    try{
+        const {data:{session},error:sessionError}=await db.auth.getSession();
+
+        if(sessionError)throw sessionError;
+        if(!session)throw new Error("Please login again.");
+
+        // FIX: Edge Function expects userId, not user_id.
+        const {data,error}=await db.functions.invoke("delete-user",{
+            body:{
+                userId:userId
+            }
+        });
+
+        if(error){
+            let details=error.message;
+
+            if(error.context){
+                try{
+                    const responseBody=await error.context.json();
+                    if(responseBody?.error){
+                        details=responseBody.error;
+                    }
+                }catch(e){
+                    console.error("Could not read function error response:",e);
+                }
+            }
+
+            throw new Error(details);
+        }
+
+        if(!data?.success){
+            throw new Error(data?.error||"User deletion failed.");
+        }
+
+        students=students.filter(s=>s.user_id!==userId);
+        $("totalUsers").textContent=students.length;
+
+        renderStudents();
+
+        await loadApplications();
+
+        showToast("User permanently deleted!");
+
+    }catch(error){
+        console.error("Delete user error:",error);
+
+        showToast("Delete failed: "+(error.message||"Unknown error"));
+
+        if(button){
+            button.disabled=false;
+            button.textContent="Delete User";
+        }
+    }
+}
+
+// APPLICATIONS
+async function loadApplications(){
+    $("applicationsList").innerHTML='<div class="empty">Loading applications...</div>';
+    const {data,error}=await db.from("applications").select("*").order("created_at",{ascending:false});
+    if(error){
+        $("applicationsList").innerHTML='<div class="empty">Could not load applications: '+escapeHTML(error.message)+'</div>';
+        return;
+    }
+    const records=data||[];
+    const userIds=[...new Set(records.map(a=>a.user_id).filter(Boolean))];
+    const jobIds=[...new Set(records.map(a=>a.job_id).filter(Boolean))];
+    let profileMap={},jobMap={};
+    if(userIds.length){
+        const {data:profiles,error:profileError}=await db.from("student_profiles")
+            .select("user_id,full_name,email").in("user_id",userIds);
+        if(profileError){$("applicationsList").innerHTML='<div class="empty">User details error: '+escapeHTML(profileError.message)+'</div>';return}
+        (profiles||[]).forEach(p=>profileMap[p.user_id]=p);
+    }
+    if(jobIds.length){
+        const {data:jobData,error:jobError}=await db.from("jobs")
+            .select("id,title,company").in("id",jobIds);
+        if(jobError){$("applicationsList").innerHTML='<div class="empty">Job details error: '+escapeHTML(jobError.message)+'</div>';return}
+        (jobData||[]).forEach(j=>jobMap[j.id]=j);
+    }
+    applications=records.map(a=>({...a,student:profileMap[a.user_id]||{},job:jobMap[a.job_id]||{}}));
+    $("totalApplications").textContent=applications.length;
+    $("pendingApplications").textContent=applications.filter(a=>a.status==="pending").length;
+    $("shortlistedApplications").textContent=applications.filter(a=>a.status==="shortlisted").length;
+    $("totalApplicationsCard").textContent=applications.length;
+    $("pendingApplicationsCard").textContent=applications.filter(a=>a.status==="pending").length;
+    renderApplications();
+}
+function renderApplications(){
+    const q=$("applicationSearch").value.toLowerCase();
+    const filtered=applications.filter(a=>[
+        a.student?.full_name,a.student?.email,a.job?.title,a.job?.company,a.status
+    ].join(" ").toLowerCase().includes(q));
+    if(!filtered.length){$("applicationsList").innerHTML='<div class="empty">No applications found.</div>';return}
+    $("applicationsList").innerHTML=filtered.map(a=>`
+    <article class="job">
+        <div class="job-top"><div>
+            <h3>${escapeHTML(a.student?.full_name||"User")}</h3>
+            <p>${escapeHTML(a.student?.email||"Email unavailable")}</p>
+            <p>Applied for: ${escapeHTML(a.job?.title||"Job unavailable")}</p>
+            <p>Company: ${escapeHTML(a.job?.company||"Not available")}</p>
+            <p>Applied: ${a.created_at?new Date(a.created_at).toLocaleDateString():"Unknown"}</p>
+        </div>
+        <span class="tag ${a.status==="rejected"?"closed":a.status==="pending"?"draft":""}">${escapeHTML((a.status||"pending").toUpperCase())}</span></div>
+        <div class="job-actions">
+            <button class="btn outline" onclick="updateApplication('${a.id}','shortlisted',this)">Shortlist</button>
+            <button class="btn outline" onclick="updateApplication('${a.id}','accepted',this)">Accept</button>
+            <button class="btn danger" onclick="updateApplication('${a.id}','rejected',this)">Reject</button>
+            <button class="btn outline" onclick="updateApplication('${a.id}','pending',this)">Pending</button>
+        </div>
+    </article>`).join("");
+}
+async function updateApplication(id,status,button){
+    const application=applications.find(a=>a.id===id);if(!application)return;
+    if(button)button.disabled=true;
+    try{
+        const {error}=await db.from("applications").update({status}).eq("id",id);
+        if(error)throw error;
+        await loadApplications();
+        if(status==="accepted")showAcceptCelebration(application.student?.full_name,application.job?.title);
+        else if(status==="rejected")showToast("Application rejected successfully.");
+        else if(status==="shortlisted")showToast("Candidate shortlisted successfully.");
+        else showToast("Application moved to pending.");
+    }catch(error){showToast("Update failed: "+error.message)}
+    finally{if(button)button.disabled=false}
+}
+
+// ACCEPT CELEBRATION
+function showAcceptCelebration(student,job){
+    $("acceptedName").textContent=student||"User";
+    $("acceptedJob").textContent=job||"Job Position";
+    const area=$("confettiArea");area.innerHTML="";
+    const colors=["#c7ef75","#62c989","#ff835b","#f4c95d","#9bd8ed"];
+    for(let i=0;i<45;i++){
+        const piece=document.createElement("span");
+        piece.className="confetti-piece";
+        piece.style.left=Math.random()*100+"%";
+        piece.style.background=colors[i%colors.length];
+        piece.style.animationDelay=Math.random()*.8+"s";
+        piece.style.setProperty("--drift",(Math.random()*180-90)+"px");
+        area.appendChild(piece);
+    }
+    $("successOverlay").classList.add("show");
+    setTimeout(closeSuccess,6500);
+}
+function closeSuccess(){$("successOverlay").classList.remove("show")}
+
+// TOAST
+function showToast(message){
+    const toast=$("adminToast");toast.textContent=message;toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>toast.classList.remove("show"),3500);
+}
+
+// SEARCH AND REFRESH
+$("jobSearch").addEventListener("input",renderJobs);
+$("userSearch").addEventListener("input",renderStudents);
+$("applicationSearch").addEventListener("input",renderApplications);
+$("refreshJobs").onclick=loadJobs;
+$("refreshUsers").onclick=loadStudents;
+$("refreshApplications").onclick=loadApplications;
+
+// LOGOUT
+$("logout").onclick=async()=>{
+    await db.auth.signOut();
+    location.replace("login.html");
+};
+
+init();
+</script>
+</body>
+</html>
