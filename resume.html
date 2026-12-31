@@ -1,1 +1,1724 @@
-<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Resume builder | CareerAI</title><link rel="stylesheet" href="app.css"></head><body><header></header><main class="container page"><div class="page-title"><div><small>RESUME BUILDER</small><h1>Create your complete<br><i>professional profile.</i></h1></div><button id="download" class="btn primary">Download resume →</button></div><div class="template-picker"><b>Choose template</b><div id="templateList"></div></div><div class="resume-layout"><form id="resumeForm" class="panel"><h2>Resume details</h2><p class="form-help">Complete the sections that show your education, skills, projects, and achievements.</p><h3 class="form-section">Personal details</h3><label>Full name<input id="name" value="Alex Morgan"></label><label>Professional headline<input id="headline" value="Computer Science Graduate · Frontend Developer"></label><div class="two"><label>Email<input id="email" value="alex.morgan@email.com"></label><label>Phone<input id="phone" value="+91 98765 43210"></label></div><label>Location<input id="locationText" value="Bengaluru, India"></label><label>Profile summary<textarea id="about">Curious and motivated graduate who loves turning ideas into simple, useful digital experiences.</textarea></label><h3 class="form-section">Education</h3><label>Degree and institution<input id="education" value="Bachelor of Computer Science · University of Technology"></label><div class="two"><label>Education quality / CGPA<input id="educationQuality" value="8.4 CGPA"></label><label>Graduation year<input id="graduation" value="2025"></label></div><label>Higher secondary / school marks<input id="schoolMarks" value="92% in Computer Science stream"></label><label>College marks / semester performance<input id="collegeMarks" value="First class with distinction · 8.4 CGPA"></label><h3 class="form-section">Skills and projects</h3><div class="two"><label>Technical skills<input id="technicalSkills" value="JavaScript, HTML, CSS, React"></label><label>Soft skills<input id="softSkills" value="Communication, Problem Solving"></label></div><label>Completed project<input id="project" value="CareerAI Job Recommendation Platform — Built a web platform for resume creation and job tracking."></label><label>Project technologies<input id="projectTech" value="HTML, CSS, JavaScript, LocalStorage"></label><label>Failed / unfinished project and learning<input id="failedProject" value="Optional: Describe an unfinished project and what you learned from it."></label><h3 class="form-section">Additional details</h3><label>Certifications<input id="certifications" value="JavaScript Fundamentals · Responsive Web Design"></label><label>Achievements<input id="achievements" value="Presented final-year project · Participated in coding challenge"></label><label>Experience / internship<input id="experience" value="Fresher · Open to internship and graduate roles"></label><button class="btn primary">Save complete resume</button></form><article id="resumePreview" class="resume-paper clean"></article></div></main><script src="app.js"></script><script>initShell('resume');let template='clean';const fields=['name','headline','email','phone','locationText','about','education','educationQuality','graduation','schoolMarks','collegeMarks','technicalSkills','softSkills','project','projectTech','failedProject','certifications','achievements','experience'];const el=k=>document.getElementById(k);const profile=store.get('careeraiProfile');if(profile)fields.forEach(k=>{if(profile[k])el(k).value=profile[k]});const templates=['clean','classic','minimal','modern','sidebar','academic','creative','compact','elegant','bold'];templateList.innerHTML=templates.map((x,i)=>`<button type="button" class="template ${i===0?'active':''}" data-template="${x}">${i+1}. ${x[0].toUpperCase()+x.slice(1)}</button>`).join('');function preview(){resumePreview.className='resume-paper '+template;resumePreview.innerHTML=`<header class="paper-head"><div><h1>${el('name').value}</h1><p>${el('headline').value}</p></div><div class="contact">${el('email').value}<br>${el('phone').value}<br>${el('locationText').value}</div></header><section><h3>PROFILE</h3><p>${el('about').value}</p></section><section><h3>EDUCATION</h3><p><b>${el('education').value}</b><br>${el('educationQuality').value} · ${el('graduation').value}<br>${el('schoolMarks').value}<br>${el('collegeMarks').value}</p></section><section><h3>SKILLS</h3><p><b>Technical:</b> ${el('technicalSkills').value}<br><b>Professional:</b> ${el('softSkills').value}</p></section><section><h3>PROJECTS</h3><p><b>${el('project').value}</b><br><small>Technologies: ${el('projectTech').value}</small></p><p><b>Learning project:</b> ${el('failedProject').value}</p></section><section><h3>ADDITIONAL</h3><p><b>Certifications:</b> ${el('certifications').value}<br><b>Achievements:</b> ${el('achievements').value}<br><b>Experience:</b> ${el('experience').value}</p></section>`}resumeForm.onsubmit=e=>{e.preventDefault();store.set('careeraiProfile',Object.fromEntries(fields.map(k=>[k,el(k).value])));preview();toast('Complete resume saved')};document.querySelectorAll('.template').forEach(b=>b.onclick=()=>{template=b.dataset.template;document.querySelectorAll('.template').forEach(x=>x.classList.remove('active'));b.classList.add('active');preview();toast(b.textContent+' template selected')});preview();download.onclick=()=>{const w=window.open('','_blank');w.document.write('<link rel="stylesheet" href="app.css"><div class="resume-paper '+template+'">'+resumePreview.innerHTML+'</div>');w.document.close();setTimeout(()=>w.print(),300)}</script></body></html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resume Builder | CareerAI</title>
+<link rel="stylesheet" href="app.css">
+
+<style>
+:root {
+  --primary:#635bff;
+  --primary-dark:#5148e5;
+  --bg:#f5f6fb;
+  --text:#20243a;
+  --muted:#737b91;
+  --border:#e6e8f0;
+}
+
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,Arial,sans-serif;
+}
+
+.builder {
+  max-width:1500px;
+  margin:auto;
+  padding:30px 22px 60px;
+}
+
+/* NEW: FORM + LIVE PREVIEW LAYOUT */
+
+.builder-layout {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 390px;
+  gap:22px;
+  align-items:start;
+}
+
+.main-panel,.saved-panel,.preview-panel {
+  background:white;
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:25px;
+  box-shadow:0 5px 22px rgba(25,30,70,.035);
+}
+
+.preview-panel {
+  position:sticky;
+  top:20px;
+  padding:18px;
+}
+
+.preview-heading {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin-bottom:15px;
+}
+
+.preview-heading h3 {
+  margin:0;
+  font-size:16px;
+}
+
+.preview-live-label {
+  color:#16865d;
+  background:#edfaf4;
+  border-radius:20px;
+  padding:5px 9px;
+  font-size:10px;
+  font-weight:700;
+}
+
+.preview-help {
+  font-size:11px;
+  color:var(--muted);
+  margin:-7px 0 14px;
+  line-height:1.5;
+}
+
+.preview-paper {
+  width:100%;
+  min-height:490px;
+  background:#fff;
+  border:1px solid #e5e7eb;
+  box-shadow:0 3px 12px rgba(0,0,0,.07);
+  padding:22px 19px;
+  color:#252525;
+  font-family:Arial,sans-serif;
+  font-size:9px;
+  line-height:1.55;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+}
+
+.preview-paper h1 {
+  font-size:22px;
+  margin:0 0 4px;
+  color:var(--preview-accent,#635bff);
+  line-height:1.2;
+}
+
+.preview-paper .role {
+  font-size:11px;
+  font-weight:bold;
+  margin:0 0 5px;
+}
+
+.preview-paper .contact {
+  font-size:8px;
+  color:#667085;
+  margin-bottom:13px;
+  overflow-wrap:anywhere;
+}
+
+.preview-paper h3 {
+  font-size:10px;
+  text-transform:uppercase;
+  letter-spacing:.7px;
+  border-bottom:1px solid #ddd;
+  padding-bottom:4px;
+  margin:15px 0 6px;
+  color:var(--preview-accent,#635bff);
+}
+
+.preview-paper p { margin:4px 0; }
+
+.preview-paper .job-title {
+  font-weight:bold;
+  margin-top:7px;
+}
+
+.preview-paper .job-meta {
+  color:#777;
+  font-size:8px;
+}
+
+.preview-paper ul {
+  padding-left:15px;
+  margin:4px 0;
+}
+
+.preview-paper li { margin:2px 0; }
+
+/* Sidebar template preview */
+
+.preview-paper.preview-sidebar {
+  padding:0;
+  display:grid;
+  grid-template-columns:35% 65%;
+  min-height:490px;
+}
+
+.preview-sidebar .sidebar-left {
+  background:#243b5a;
+  color:#fff;
+  padding:17px 11px;
+  min-width:0;
+}
+
+.preview-sidebar .sidebar-left h1 {
+  color:#fff;
+  font-size:17px;
+  overflow-wrap:anywhere;
+}
+
+.preview-sidebar .sidebar-left h3 {
+  color:#fff;
+  border-color:#66758a;
+}
+
+.preview-sidebar .sidebar-left p {
+  overflow-wrap:anywhere;
+}
+
+.preview-sidebar .sidebar-right {
+  padding:17px 12px;
+  min-width:0;
+}
+
+.preview-sidebar .sidebar-right h3 {
+  margin-top:12px;
+}
+
+.top-heading { margin-bottom:25px; }
+.top-heading h1 { font-size:29px; margin:0 0 8px; }
+.top-heading p { color:var(--muted); margin:0; font-size:14px; }
+
+.progress-area { margin-bottom:25px; }
+
+.progress-top {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:12px;
+  gap:10px;
+}
+
+.progress-top strong { font-size:14px; }
+
+.progress-track {
+  height:7px;
+  background:#ececf5;
+  border-radius:20px;
+  overflow:hidden;
+}
+
+.progress-fill {
+  height:100%;
+  width:16.66%;
+  background:var(--primary);
+  border-radius:20px;
+  transition:.3s;
+}
+
+.steps {
+  display:grid;
+  grid-template-columns:repeat(6,1fr);
+  gap:8px;
+  margin-bottom:30px;
+}
+
+.step-tab {
+  background:#f7f7fb;
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:12px 5px;
+  text-align:center;
+  font-size:11px;
+  color:#777e92;
+  cursor:pointer;
+}
+
+.step-tab.active {
+  background:#efedff;
+  color:var(--primary);
+  border-color:#c9c4ff;
+  font-weight:700;
+}
+
+.step-tab.done {
+  color:#16865d;
+  background:#edfaf4;
+}
+
+.step-number {
+  display:block;
+  font-size:15px;
+  font-weight:700;
+  margin-bottom:4px;
+}
+
+.step-screen { display:none!important; }
+.step-screen.active { display:block!important; }
+
+.section-title { font-size:21px; margin:0 0 8px; }
+
+.section-subtitle {
+  color:var(--muted);
+  font-size:13px;
+  margin:0 0 23px;
+  line-height:1.6;
+}
+
+/* TEMPLATE CARDS */
+
+.template-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:18px;
+}
+
+.template-card {
+  border:2px solid var(--border);
+  border-radius:13px;
+  padding:13px;
+  cursor:pointer;
+  transition:.2s;
+  background:#fff;
+}
+
+.template-card:hover {
+  border-color:#aaa5ff;
+  transform:translateY(-2px);
+}
+
+.template-card.selected {
+  border-color:var(--primary);
+  background:#f8f7ff;
+}
+
+.template-name {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-weight:700;
+  font-size:14px;
+  margin:12px 2px 3px;
+}
+
+.template-description {
+  color:var(--muted);
+  font-size:11px;
+  margin:0 2px 3px;
+}
+
+.template-selected {
+  color:var(--primary);
+  font-size:11px;
+  font-weight:700;
+}
+
+/* SAMPLE RESUME */
+
+.mini-resume {
+  height:205px;
+  background:#fff;
+  border:1px solid #e7e8ed;
+  border-radius:7px;
+  padding:15px;
+  overflow:hidden;
+  color:#293248;
+  font-family:Arial,sans-serif;
+}
+
+.mini-name {
+  font-size:19px;
+  font-weight:800;
+  margin-bottom:4px;
+}
+
+.mini-role {
+  font-size:9px;
+  color:#667085;
+  margin-bottom:12px;
+}
+
+.mini-line {
+  height:5px;
+  background:#e7e9ef;
+  border-radius:4px;
+  margin:6px 0;
+}
+
+.mini-heading {
+  font-size:9px;
+  font-weight:800;
+  margin:11px 0 5px;
+  color:#5148e5;
+}
+
+.mini-sidebar {
+  display:grid;
+  grid-template-columns:35% 65%;
+  height:100%;
+  margin:-15px;
+}
+
+.mini-sidebar-left {
+  background:#293b58;
+  padding:13px 9px;
+  color:white;
+}
+
+.mini-sidebar-right { padding:13px 10px; }
+.mini-sidebar .mini-name { font-size:13px; }
+.mini-sidebar .mini-heading { color:#d7b8ff; }
+
+/* FORM */
+
+.form-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:16px;
+}
+
+.field { margin-bottom:17px; }
+.field.full { grid-column:1/-1; }
+
+.field label {
+  display:block;
+  font-size:13px;
+  font-weight:650;
+  margin-bottom:7px;
+}
+
+.field input,.field textarea,.field select {
+  width:100%;
+  padding:12px 13px;
+  border:1px solid #dfe2eb;
+  border-radius:9px;
+  outline:none;
+  font:inherit;
+  font-size:13px;
+  background:#fff;
+  color:var(--text);
+}
+
+.field input:focus,.field textarea:focus {
+  border-color:var(--primary);
+  box-shadow:0 0 0 3px #635bff17;
+}
+
+.field textarea {
+  min-height:105px;
+  resize:vertical;
+  line-height:1.5;
+}
+
+.field small {
+  color:var(--muted);
+  font-size:11px;
+  display:block;
+  margin-top:6px;
+}
+
+.navigation {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-top:28px;
+  padding-top:20px;
+  border-top:1px solid var(--border);
+  gap:10px;
+}
+
+.btn {
+  border:0;
+  border-radius:9px;
+  padding:12px 19px;
+  font-weight:700;
+  cursor:pointer;
+  font-size:13px;
+  transition:.2s;
+}
+
+.btn-primary { color:white; background:var(--primary); }
+.btn-primary:hover { background:var(--primary-dark); }
+.btn-light { background:#f0f1f6; color:#4c5265; }
+.btn-danger { background:#fff0f0; color:#d33b3b; }
+
+.btn:disabled { opacity:.5; cursor:not-allowed; }
+
+.color-row {
+  display:flex;
+  gap:10px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+
+.color-row input {
+  width:45px;
+  height:38px;
+  padding:2px;
+  cursor:pointer;
+}
+
+.status-message {
+  margin-top:12px;
+  font-size:12px;
+  color:#16865d;
+  min-height:17px;
+}
+
+.saved-panel { margin-top:22px; }
+.saved-panel h3 { margin:0 0 13px; font-size:15px; }
+
+.saved-item {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  border-top:1px solid var(--border);
+  padding:13px 0;
+}
+
+.saved-item strong {
+  font-size:12px;
+  display:block;
+}
+
+.saved-item small {
+  font-size:10px;
+  color:var(--muted);
+}
+
+.saved-buttons { display:flex; gap:5px; }
+
+.saved-buttons button {
+  border:0;
+  border-radius:6px;
+  padding:8px 10px;
+  font-size:10px;
+  cursor:pointer;
+  background:#f0f1f6;
+}
+
+.saved-buttons .delete { color:#d33b3b; }
+
+.empty-saved {
+  color:var(--muted);
+  font-size:12px;
+  padding:10px 0;
+}
+
+@media(max-width:1050px) {
+  .builder-layout {
+    grid-template-columns:minmax(0,1fr) 330px;
+  }
+}
+
+@media(max-width:800px) {
+  .builder-layout {
+    grid-template-columns:1fr;
+  }
+
+  .preview-panel {
+    position:static;
+    grid-row:2;
+  }
+
+  .preview-paper {
+    max-width:600px;
+    margin:auto;
+  }
+}
+
+@media(max-width:700px) {
+  .builder { padding:18px 12px 40px; }
+  .main-panel,.saved-panel { padding:16px; }
+  .preview-panel { padding:15px; }
+  .template-grid { grid-template-columns:1fr; }
+  .form-grid { grid-template-columns:1fr; }
+  .field.full { grid-column:auto; }
+  .steps { grid-template-columns:repeat(3,1fr); }
+  .top-heading h1 { font-size:23px; }
+}
+</style>
+</head>
+
+<body>
+<header></header>
+
+<div class="builder">
+
+  <div class="top-heading">
+    <h1>Build Your Professional Resume</h1>
+    <p>Create your resume step by step and download it professionally.</p>
+  </div>
+
+  <!-- NEW: MAIN FORM + LIVE PREVIEW -->
+  <div class="builder-layout">
+
+  <main class="main-panel">
+
+    <div class="progress-area">
+      <div class="progress-top">
+        <strong id="progressText">Step 1 of 6 — Choose Template</strong>
+        <span id="progressPercent">17%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <div class="steps">
+      <div class="step-tab active" data-step="1"><span class="step-number">01</span>Template</div>
+      <div class="step-tab" data-step="2"><span class="step-number">02</span>Personal</div>
+      <div class="step-tab" data-step="3"><span class="step-number">03</span>Experience</div>
+      <div class="step-tab" data-step="4"><span class="step-number">04</span>Education</div>
+      <div class="step-tab" data-step="5"><span class="step-number">05</span>Skills</div>
+      <div class="step-tab" data-step="6"><span class="step-number">06</span>Download</div>
+    </div>
+
+    <!-- STEP 1: TEMPLATES -->
+
+    <section class="step-screen active" data-screen="1">
+
+      <h2 class="section-title">Choose your resume template</h2>
+      <p class="section-subtitle">
+        Explore these sample resumes and select the design that suits your career.
+        The sample details are only examples.
+      </p>
+
+      <div class="template-grid" id="templateGrid">
+
+        <div class="template-card selected" data-template="professional">
+          <div class="mini-resume">
+            <div class="mini-name">ARUN KUMAR</div>
+            <div class="mini-role">Frontend Developer | Chennai</div>
+            <div class="mini-heading">PROFESSIONAL SUMMARY</div>
+            <div class="mini-line"></div>
+            <div class="mini-line" style="width:85%"></div>
+            <div class="mini-heading">EXPERIENCE</div>
+            <b style="font-size:9px">Frontend Developer Intern</b>
+            <div class="mini-line"></div>
+            <div class="mini-line" style="width:80%"></div>
+            <div class="mini-heading">EDUCATION & SKILLS</div>
+            <div class="mini-line" style="width:90%"></div>
+          </div>
+          <div class="template-name">Professional <span class="template-selected">✓ SELECTED</span></div>
+          <p class="template-description">Clean and corporate design</p>
+        </div>
+
+        <div class="template-card" data-template="modern">
+          <div class="mini-resume">
+            <div class="mini-name" style="color:#635bff">PRIYA SHARMA</div>
+            <div class="mini-role">UI/UX Designer | Bengaluru</div>
+            <div style="height:3px;background:#635bff;width:45%;margin-bottom:10px"></div>
+            <div class="mini-heading">ABOUT ME</div>
+            <div class="mini-line"></div>
+            <div class="mini-line" style="width:80%"></div>
+            <div class="mini-heading">WORK EXPERIENCE</div>
+            <b style="font-size:9px">UI/UX Designer</b>
+            <div class="mini-line"></div>
+            <div class="mini-heading">EDUCATION & SKILLS</div>
+            <div class="mini-line"></div>
+          </div>
+          <div class="template-name">Modern</div>
+          <p class="template-description">Fresh and stylish design</p>
+        </div>
+
+        <div class="template-card" data-template="classic">
+          <div class="mini-resume">
+            <div class="mini-name" style="text-align:center">RAHUL</div>
+            <div class="mini-role" style="text-align:center">Software Engineer</div>
+            <div style="height:1px;background:#777;margin:10px 0"></div>
+            <div class="mini-heading">CAREER OBJECTIVE</div>
+            <div class="mini-line"></div>
+            <div class="mini-heading">PROFESSIONAL EXPERIENCE</div>
+            <div class="mini-line"></div>
+            <div class="mini-line" style="width:80%"></div>
+            <div class="mini-heading">EDUCATION & SKILLS</div>
+            <div class="mini-line"></div>
+          </div>
+          <div class="template-name">Classic</div>
+          <p class="template-description">Traditional professional format</p>
+        </div>
+
+        <div class="template-card" data-template="sidebar">
+          <div class="mini-resume">
+            <div class="mini-sidebar">
+              <div class="mini-sidebar-left">
+                <div class="mini-name">NITHYA</div>
+                <div class="mini-heading">CONTACT</div>
+                <div class="mini-line"></div>
+                <div class="mini-heading">SKILLS</div>
+                <div class="mini-line"></div>
+              </div>
+              <div class="mini-sidebar-right">
+                <div class="mini-heading">PROFILE</div>
+                <div class="mini-line"></div>
+                <div class="mini-heading">EXPERIENCE</div>
+                <div class="mini-line"></div>
+                <div class="mini-heading">EDUCATION</div>
+                <div class="mini-line"></div>
+              </div>
+            </div>
+          </div>
+          <div class="template-name">Sidebar</div>
+          <p class="template-description">Two-column modern layout</p>
+        </div>
+
+        <div class="template-card" data-template="creative">
+          <div class="mini-resume">
+            <div class="mini-name" style="color:#db5b79">KAVIN RAJ</div>
+            <div class="mini-role">Graphic Designer</div>
+            <div style="height:4px;background:#db5b79;width:55%;margin-bottom:10px"></div>
+            <div class="mini-heading" style="color:#db5b79">CREATIVE PROFILE</div>
+            <div class="mini-line"></div>
+            <div class="mini-heading" style="color:#db5b79">PROJECTS</div>
+            <div class="mini-line"></div>
+            <div class="mini-heading" style="color:#db5b79">EXPERIENCE</div>
+            <div class="mini-line"></div>
+          </div>
+          <div class="template-name">Creative</div>
+          <p class="template-description">For designers and creative roles</p>
+        </div>
+
+        <div class="template-card" data-template="elegant">
+          <div class="mini-resume">
+            <div class="mini-name" style="color:#986c3d;font-family:Georgia">DIVYA</div>
+            <div class="mini-role">HR Executive | Chennai</div>
+            <div style="height:1px;background:#b99a70;margin:10px 0"></div>
+            <div class="mini-heading" style="color:#986c3d">PROFILE</div>
+            <div class="mini-line"></div>
+            <div class="mini-heading" style="color:#986c3d">EXPERIENCE</div>
+            <div class="mini-line"></div>
+            <div class="mini-heading" style="color:#986c3d">EDUCATION</div>
+            <div class="mini-line"></div>
+          </div>
+          <div class="template-name">Elegant</div>
+          <p class="template-description">Simple and premium appearance</p>
+        </div>
+
+        <div class="template-card" data-template="minimal">
+          <div class="mini-resume">
+            <div class="mini-name">SANJAY</div>
+            <div class="mini-role">Python Developer</div>
+            <div class="mini-heading" style="color:#333">SUMMARY</div>
+            <div class="mini-line"></div>
+            <div class="mini-heading" style="color:#333">EXPERIENCE</div>
+            <div class="mini-line"></div>
+            <div class="mini-heading" style="color:#333">EDUCATION</div>
+            <div class="mini-line"></div>
+            <div class="mini-heading" style="color:#333">SKILLS</div>
+          </div>
+          <div class="template-name">Minimal</div>
+          <p class="template-description">Simple, clean and readable</p>
+        </div>
+
+        <div class="template-card" data-template="executive">
+          <div class="mini-resume">
+            <div class="mini-name" style="color:#183b63">ANANYA RAO</div>
+            <div class="mini-role">Project Manager</div>
+            <div style="height:4px;background:#183b63;margin:9px 0"></div>
+            <div class="mini-heading" style="color:#183b63">EXECUTIVE SUMMARY</div>
+            <div class="mini-line"></div>
+            <div class="mini-heading" style="color:#183b63">CAREER HISTORY</div>
+            <div class="mini-line"></div>
+            <div class="mini-heading" style="color:#183b63">EDUCATION</div>
+            <div class="mini-line"></div>
+          </div>
+          <div class="template-name">Executive</div>
+          <p class="template-description">For experienced professionals</p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- STEP 2: PERSONAL -->
+
+    <section class="step-screen" data-screen="2">
+      <h2 class="section-title">Personal information</h2>
+      <p class="section-subtitle">Add your contact details and professional introduction.</p>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>Full name *</label>
+          <input id="fullName" placeholder="e.g. Arun Kumar">
+        </div>
+        <div class="field">
+          <label>Professional title *</label>
+          <input id="jobTitle" placeholder="e.g. Frontend Developer">
+        </div>
+        <div class="field">
+          <label>Email address *</label>
+          <input id="email" type="email" placeholder="your@email.com">
+        </div>
+        <div class="field">
+          <label>Phone number</label>
+          <input id="phone" placeholder="+91 98765 43210">
+        </div>
+        <div class="field">
+          <label>Location</label>
+          <input id="location" placeholder="Chennai, India">
+        </div>
+        <div class="field">
+          <label>LinkedIn profile</label>
+          <input id="linkedin" placeholder="linkedin.com/in/yourname">
+        </div>
+        <div class="field full">
+          <label>Portfolio / Website</label>
+          <input id="website" placeholder="yourportfolio.com">
+        </div>
+        <div class="field full">
+          <label>Professional summary</label>
+          <textarea id="summary" placeholder="Write a short professional introduction..."></textarea>
+          <small>Mention your experience, strengths and career goals.</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 3: EXPERIENCE -->
+
+    <section class="step-screen" data-screen="3">
+      <h2 class="section-title">Experience & Projects</h2>
+      <p class="section-subtitle">Add work experience, internships or academic projects. Freshers can include college projects.</p>
+
+      <div class="field">
+        <label>Job title / Position</label>
+        <input id="experienceTitle" placeholder="e.g. Frontend Developer Intern">
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>Company</label>
+          <input id="company" placeholder="Company name">
+        </div>
+        <div class="field">
+          <label>Duration</label>
+          <input id="duration" placeholder="2025 - 2026">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Responsibilities / Achievements</label>
+        <textarea id="responsibilities" placeholder="Developed responsive web pages&#10;Worked with HTML, CSS and JavaScript&#10;Collaborated with the development team"></textarea>
+        <small>Write each achievement on a separate line.</small>
+      </div>
+
+      <div style="border-top:1px solid #eee;margin:22px 0"></div>
+
+      <h3 style="font-size:16px">Project details</h3>
+
+      <div class="field">
+        <label>Project name</label>
+        <input id="projectName" placeholder="e.g. CareerAI Job Portal">
+      </div>
+
+      <div class="field">
+        <label>Project description</label>
+        <textarea id="projectDescription" placeholder="Describe your project and the technologies you used."></textarea>
+      </div>
+    </section>
+
+    <!-- STEP 4: EDUCATION -->
+
+    <section class="step-screen" data-screen="4">
+      <h2 class="section-title">Education details</h2>
+      <p class="section-subtitle">Add your latest educational qualification.</p>
+
+      <div class="field">
+        <label>Degree / Qualification</label>
+        <input id="degree" placeholder="e.g. B.Sc Computer Science">
+      </div>
+      <div class="field">
+        <label>College / Institution</label>
+        <input id="college" placeholder="College name">
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>Graduation year</label>
+          <input id="graduationYear" placeholder="2026">
+        </div>
+        <div class="field">
+          <label>CGPA / Percentage</label>
+          <input id="grade" placeholder="8.5 CGPA">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Additional qualification (optional)</label>
+        <textarea id="additionalEducation" placeholder="Diploma, certification, additional course..."></textarea>
+      </div>
+    </section>
+
+    <!-- STEP 5: SKILLS -->
+
+    <section class="step-screen" data-screen="5">
+      <h2 class="section-title">Skills & Certifications</h2>
+      <p class="section-subtitle">Highlight your technical and professional skills.</p>
+
+      <div class="field">
+        <label>Technical skills</label>
+        <textarea id="skills" placeholder="HTML, CSS, JavaScript, React, Python, SQL"></textarea>
+        <small>Separate skills using commas.</small>
+      </div>
+      <div class="field">
+        <label>Soft skills</label>
+        <textarea id="softSkills" placeholder="Communication, Teamwork, Problem Solving, Leadership"></textarea>
+      </div>
+      <div class="field">
+        <label>Certifications</label>
+        <textarea id="certifications" placeholder="Google UX Design Certificate&#10;Python Programming Certificate"></textarea>
+        <small>Write each certification on a separate line.</small>
+      </div>
+      <div class="field">
+        <label>Languages</label>
+        <input id="languages" placeholder="English, Tamil, Hindi">
+      </div>
+    </section>
+
+    <!-- STEP 6: DOWNLOAD -->
+
+    <section class="step-screen" data-screen="6">
+      <h2 class="section-title">Finalize your resume</h2>
+      <p class="section-subtitle">Customize your design, save your resume and download it.</p>
+
+      <div class="field">
+        <label>Resume title</label>
+        <input id="resumeTitle" placeholder="My Professional Resume">
+      </div>
+
+      <div class="field">
+        <label>Choose accent color</label>
+        <div class="color-row">
+          <input type="color" id="accentColor" value="#635bff">
+          <span style="font-size:12px;color:#737b91">Choose your preferred resume color.</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Font style</label>
+        <select id="fontStyle">
+          <option value="Arial">Arial</option>
+          <option value="Georgia">Georgia</option>
+          <option value="Verdana">Verdana</option>
+          <option value="Trebuchet MS">Trebuchet MS</option>
+        </select>
+      </div>
+
+      <div style="background:#f7f7fb;padding:16px;border-radius:10px;margin-top:18px">
+        <strong style="font-size:13px">Your resume is almost ready!</strong>
+        <p style="font-size:12px;color:#737b91;line-height:1.6">
+          Your selected template and details will be used to generate your resume. You can go back and edit your information anytime.
+        </p>
+      </div>
+
+      <div id="saveStatus" class="status-message"></div>
+
+      <button class="btn btn-primary" id="saveResumeBtn" style="width:100%;margin-top:12px">
+        Save Resume
+      </button>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+        <button class="btn btn-light" id="downloadPdfBtn">Download PDF</button>
+        <button class="btn btn-light" id="downloadTxtBtn">Download TXT</button>
+      </div>
+    </section>
+
+    <div class="navigation">
+      <button class="btn btn-light" id="previousBtn" disabled>← Previous</button>
+      <button class="btn btn-primary" id="nextBtn">Next Step →</button>
+    </div>
+
+  </main>
+
+  <!-- NEW: LIVE RESUME PREVIEW PANEL -->
+
+  <aside class="preview-panel">
+    <div class="preview-heading">
+      <h3>Live Resume Preview</h3>
+      <span class="preview-live-label">● LIVE</span>
+    </div>
+    <p class="preview-help">
+      Your resume updates automatically while you type or change the template.
+    </p>
+    <div id="liveResumePreview" class="preview-paper">
+      <h1>Your Name</h1>
+      <p class="role">Your Professional Title</p>
+      <p class="contact">Your email | Phone | Location</p>
+      <h3>Professional Summary</h3>
+      <p>Your professional summary will appear here.</p>
+    </div>
+  </aside>
+
+  </div><!-- END builder-layout -->
+
+  <div class="saved-panel">
+    <h3>My Saved Resumes</h3>
+    <div id="savedResumes">
+      <div class="empty-saved">Login to view your saved resumes.</div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<script>
+const $ = id => document.getElementById(id);
+
+let currentStep=1;
+let selectedTemplate="professional";
+let editingResumeId=null;
+
+const templateNames={
+  professional:"Professional",
+  modern:"Modern",
+  classic:"Classic",
+  sidebar:"Sidebar",
+  creative:"Creative",
+  elegant:"Elegant",
+  minimal:"Minimal",
+  executive:"Executive"
+};
+
+const samples={
+
+professional:{
+fullName:"Arun Kumar",jobTitle:"Frontend Developer",
+email:"arun.kumar@email.com",phone:"+91 98765 43210",
+location:"Chennai, India",linkedin:"linkedin.com/in/arunkumar",
+website:"arunkumar.dev",
+summary:"Motivated Frontend Developer with knowledge of HTML, CSS, JavaScript and React. Passionate about creating responsive and user-friendly web applications.",
+experienceTitle:"Frontend Developer Intern",company:"ABC Technologies",
+duration:"2025 - 2026",
+responsibilities:"Developed responsive web pages using HTML and CSS\nCreated interactive features using JavaScript\nWorked with a team to improve website usability",
+projectName:"CareerAI Job Portal",
+projectDescription:"Developed a job portal with job search, student profiles and resume management features.",
+degree:"B.Sc Computer Science",college:"XYZ College, Chennai",
+graduationYear:"2026",grade:"8.5 CGPA",
+additionalEducation:"",skills:"HTML, CSS, JavaScript, React, SQL",
+softSkills:"Communication, Teamwork, Problem Solving",
+certifications:"Web Development Certificate\nJavaScript Fundamentals",
+languages:"English, Tamil"
+},
+
+modern:{
+fullName:"Priya Sharma",jobTitle:"UI/UX Designer",
+email:"priya.sharma@email.com",phone:"+91 98765 12345",
+location:"Bengaluru, India",linkedin:"linkedin.com/in/priyasharma",
+website:"priyadesigns.com",
+summary:"Creative UI/UX Designer passionate about building intuitive digital experiences. Skilled in user research, wireframing and interface design.",
+experienceTitle:"UI/UX Designer",company:"Pixel Studio",
+duration:"2024 - 2026",
+responsibilities:"Designed mobile and web application interfaces\nCreated wireframes and prototypes\nCollaborated with developers and product teams",
+projectName:"Shopping App Redesign",
+projectDescription:"Redesigned an e-commerce shopping experience with a focus on accessibility and usability.",
+degree:"B.Des Visual Communication",college:"Design Institute",
+graduationYear:"2024",grade:"8.7 CGPA",
+additionalEducation:"",skills:"Figma, Adobe XD, Photoshop, Wireframing",
+softSkills:"Creativity, Communication, Collaboration",
+certifications:"Google UX Design Certificate\nUI Design Workshop",
+languages:"English, Hindi"
+},
+
+classic:{
+fullName:"Rahul",jobTitle:"Software Engineer",
+email:"rahul@email.com",phone:"+91 99887 76655",
+location:"Coimbatore, India",linkedin:"linkedin.com/in/rahul",
+website:"",
+summary:"Dedicated Software Engineer with experience in application development, debugging and database management. Interested in building reliable software solutions.",
+experienceTitle:"Junior Software Engineer",company:"Tech Solutions",
+duration:"2024 - 2026",
+responsibilities:"Developed software modules using Java\nFixed bugs and improved application performance\nWorked with SQL databases",
+projectName:"Employee Management System",
+projectDescription:"Created an employee management system with employee records, attendance and reporting features.",
+degree:"B.E Computer Science",college:"ABC Engineering College",
+graduationYear:"2024",grade:"82%",
+additionalEducation:"",skills:"Java, Python, SQL, Git, OOP",
+softSkills:"Analytical Thinking, Teamwork",
+certifications:"Java Programming Certificate\nDatabase Fundamentals",
+languages:"English, Tamil"
+},
+
+sidebar:{
+fullName:"Nithya",jobTitle:"Data Analyst",
+email:"nithya@email.com",phone:"+91 98765 44332",
+location:"Chennai, India",linkedin:"linkedin.com/in/nithya",
+website:"",
+summary:"Detail-oriented Data Analyst skilled in data cleaning, visualization and reporting. Interested in converting data into useful business insights.",
+experienceTitle:"Data Analyst Intern",company:"DataWorks",
+duration:"2025 - 2026",
+responsibilities:"Analyzed datasets using Python and Excel\nCreated interactive dashboards\nPrepared reports for business teams",
+projectName:"Sales Data Analysis",
+projectDescription:"Analyzed sales data and developed dashboards to identify trends and performance metrics.",
+degree:"B.Sc Statistics",college:"City College",
+graduationYear:"2025",grade:"8.6 CGPA",
+additionalEducation:"",skills:"Python, Excel, SQL, Power BI, Tableau",
+softSkills:"Critical Thinking, Communication",
+certifications:"Power BI Certificate\nPython for Data Analysis",
+languages:"English, Tamil"
+},
+
+creative:{
+fullName:"Kavin Raj",jobTitle:"Graphic Designer",
+email:"kavin@email.com",phone:"+91 90000 12345",
+location:"Chennai, India",linkedin:"linkedin.com/in/kavinraj",
+website:"kavinportfolio.com",
+summary:"Creative Graphic Designer with a strong eye for visual storytelling and brand identity. Experienced in digital design, marketing creatives and visual communication.",
+experienceTitle:"Graphic Designer",company:"Creative Hub",
+duration:"2024 - 2026",
+responsibilities:"Designed social media creatives and banners\nDeveloped brand identity materials\nWorked with clients to understand design requirements",
+projectName:"Brand Identity Design",
+projectDescription:"Designed a complete brand identity package including logo, typography and marketing materials.",
+degree:"B.Des Graphic Design",college:"Creative Arts College",
+graduationYear:"2024",grade:"8.9 CGPA",
+additionalEducation:"",skills:"Photoshop, Illustrator, Figma, Canva",
+softSkills:"Creativity, Time Management, Communication",
+certifications:"Adobe Graphic Design Certificate\nDigital Marketing Basics",
+languages:"English, Tamil"
+},
+
+elegant:{
+fullName:"Divya",jobTitle:"HR Executive",
+email:"divya@email.com",phone:"+91 98765 33221",
+location:"Chennai, India",linkedin:"linkedin.com/in/divya",
+website:"",
+summary:"Organized HR professional interested in recruitment, employee engagement and human resource operations. Strong interpersonal and communication skills.",
+experienceTitle:"HR Executive Intern",company:"People First Solutions",
+duration:"2025 - 2026",
+responsibilities:"Assisted with recruitment and interview scheduling\nMaintained employee records\nSupported onboarding and HR operations",
+projectName:"Employee Engagement Program",
+projectDescription:"Supported a workplace engagement initiative to improve employee communication and participation.",
+degree:"MBA Human Resources",college:"Management Institute",
+graduationYear:"2025",grade:"8.2 CGPA",
+additionalEducation:"",skills:"Recruitment, MS Excel, HR Operations, HRMS",
+softSkills:"Communication, Empathy, Organization",
+certifications:"HR Management Certificate\nRecruitment Fundamentals",
+languages:"English, Tamil, Hindi"
+},
+
+minimal:{
+fullName:"Sanjay",jobTitle:"Python Developer",
+email:"sanjay@email.com",phone:"+91 98765 11223",
+location:"Madurai, India",linkedin:"linkedin.com/in/sanjay",
+website:"",
+summary:"Entry-level Python Developer with knowledge of programming, database concepts and web development. Enjoys solving problems and building practical applications.",
+experienceTitle:"Python Developer Intern",company:"CodeCraft",
+duration:"2025 - 2026",
+responsibilities:"Developed Python scripts for automation\nCreated basic web applications\nWorked with databases and APIs",
+projectName:"Student Management System",
+projectDescription:"Built a Python-based application to manage student records and academic information.",
+degree:"B.Sc Information Technology",college:"ABC Arts and Science College",
+graduationYear:"2026",grade:"8.4 CGPA",
+additionalEducation:"",skills:"Python, Django, SQL, HTML, CSS",
+softSkills:"Problem Solving, Adaptability",
+certifications:"Python Programming Certificate\nDjango Basics",
+languages:"English, Tamil"
+},
+
+executive:{
+fullName:"Ananya Rao",jobTitle:"Project Manager",
+email:"ananya.rao@email.com",phone:"+91 98765 99887",
+location:"Hyderabad, India",linkedin:"linkedin.com/in/ananyarao",
+website:"",
+summary:"Results-driven Project Manager with experience coordinating cross-functional teams, managing project timelines and delivering business objectives.",
+experienceTitle:"Project Manager",company:"Enterprise Solutions",
+duration:"2022 - 2026",
+responsibilities:"Managed project schedules and deliverables\nCoordinated cross-functional teams\nTracked project risks and performance\nCommunicated progress to stakeholders",
+projectName:"Digital Transformation Initiative",
+projectDescription:"Coordinated a digital transformation project to improve internal business workflows.",
+degree:"MBA Project Management",college:"Business School",
+graduationYear:"2022",grade:"8.8 CGPA",
+additionalEducation:"",skills:"Project Planning, Agile, Jira, Risk Management",
+softSkills:"Leadership, Negotiation, Communication",
+certifications:"PMP Preparation Certificate\nAgile Project Management",
+languages:"English, Hindi, Telugu"
+}
+
+};
+
+const fieldIds=[
+"fullName","jobTitle","email","phone","location","linkedin","website",
+"summary","experienceTitle","company","duration","responsibilities",
+"projectName","projectDescription","degree","college","graduationYear",
+"grade","additionalEducation","skills","softSkills","certifications","languages"
+];
+
+const defaultColors={
+professional:"#635bff",
+modern:"#635bff",
+classic:"#555555",
+sidebar:"#243b5a",
+creative:"#db5b79",
+elegant:"#986c3d",
+minimal:"#333333",
+executive:"#183b63"
+};
+
+function getData(){
+  const data={};
+  fieldIds.forEach(id=>data[id]=$(id).value.trim());
+  data.template=selectedTemplate;
+  data.accentColor=$("accentColor").value;
+  data.fontStyle=$("fontStyle").value;
+  return data;
+}
+
+function setData(data){
+  fieldIds.forEach(id=>$(id).value=data[id] || "");
+  selectedTemplate=data.template || "professional";
+  $("accentColor").value=data.accentColor || defaultColors[selectedTemplate] || "#635bff";
+  $("fontStyle").value=data.fontStyle || "Arial";
+  updateTemplateSelection();
+  updateLivePreview();
+}
+
+function escapeHtml(value){
+  return String(value ?? "").replace(/[&<>"']/g,char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+}
+
+function updateTemplateSelection(){
+  document.querySelectorAll(".template-card").forEach(card=>{
+    const selected=card.dataset.template===selectedTemplate;
+    card.classList.toggle("selected",selected);
+    const name=card.querySelector(".template-name");
+    const existing=name.querySelector(".template-selected");
+    if(existing) existing.remove();
+    if(selected){
+      const badge=document.createElement("span");
+      badge.className="template-selected";
+      badge.textContent="✓ SELECTED";
+      name.appendChild(badge);
+    }
+  });
+}
+
+function selectTemplate(template){
+  selectedTemplate=template;
+  setData({
+    ...samples[template],
+    template,
+    accentColor:defaultColors[template],
+    fontStyle:template==="classic" || template==="elegant"?"Georgia":"Arial"
+  });
+  $("resumeTitle").value=samples[template].fullName+" - Resume";
+  updateTemplateSelection();
+  updateLivePreview();
+}
+
+document.querySelectorAll(".template-card").forEach(card=>{
+  card.addEventListener("click",()=>{
+    selectTemplate(card.dataset.template);
+  });
+});
+
+/* STEP NAVIGATION */
+
+const stepLabels=[
+  "Choose Template",
+  "Personal Information",
+  "Experience & Projects",
+  "Education",
+  "Skills & Qualifications",
+  "Finalize & Download"
+];
+
+function showStep(step){
+  currentStep=Math.max(1,Math.min(6,step));
+
+  document.querySelectorAll(".step-screen").forEach(screen=>{
+    screen.classList.toggle("active",Number(screen.dataset.screen)===currentStep);
+  });
+
+  document.querySelectorAll(".step-tab").forEach(tab=>{
+    const n=Number(tab.dataset.step);
+    tab.classList.toggle("active",n===currentStep);
+    tab.classList.toggle("done",n<currentStep);
+  });
+
+  const percent=Math.round(currentStep/6*100);
+  $("progressFill").style.width=percent+"%";
+  $("progressPercent").textContent=percent+"%";
+  $("progressText").textContent="Step "+currentStep+" of 6 — "+stepLabels[currentStep-1];
+
+  $("previousBtn").disabled=currentStep===1;
+  $("nextBtn").style.display=currentStep===6?"none":"inline-block";
+
+  if(currentStep===6 && !$("resumeTitle").value){
+    $("resumeTitle").value=($("fullName").value || "My")+" - Resume";
+  }
+
+  updateLivePreview();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+$("nextBtn").addEventListener("click",()=>{
+  if(currentStep===2){
+    if(!$("fullName").value.trim() || !$("jobTitle").value.trim()){
+      alert("Please enter your full name and professional title.");
+      return;
+    }
+    if(!$("email").value.trim()){
+      alert("Please enter your email address.");
+      return;
+    }
+  }
+  showStep(currentStep+1);
+});
+
+$("previousBtn").addEventListener("click",()=>showStep(currentStep-1));
+
+document.querySelectorAll(".step-tab").forEach(tab=>{
+  tab.addEventListener("click",()=>{
+    const target=Number(tab.dataset.step);
+    if(target<=currentStep) showStep(target);
+  });
+});
+
+/* CREATE PDF HTML */
+
+function linesToHtml(value){
+  return String(value || "").split("\n")
+    .map(x=>x.trim()).filter(Boolean)
+    .map(x=>"<li>"+escapeHtml(x)+"</li>").join("");
+}
+
+function section(title,content){
+  return content ? `<h3>${escapeHtml(title)}</h3>${content}` : "";
+}
+
+function buildResumeHtml(d){
+  const contact=[d.email,d.phone,d.location,d.linkedin,d.website]
+    .filter(Boolean).map(escapeHtml).join(" | ");
+
+  const summary=d.summary ? `<p>${escapeHtml(d.summary)}</p>` : "";
+
+  const experience=(d.experienceTitle || d.company || d.responsibilities)
+    ? `<div class="job-title">${escapeHtml(d.experienceTitle)}</div>
+       <div class="job-meta">${escapeHtml(d.company)} ${d.duration?" | "+escapeHtml(d.duration):""}</div>
+       <ul>${linesToHtml(d.responsibilities)}</ul>` : "";
+
+  const project=(d.projectName || d.projectDescription)
+    ? `<div class="job-title">${escapeHtml(d.projectName)}</div>
+       <p>${escapeHtml(d.projectDescription)}</p>` : "";
+
+  const education=(d.degree || d.college)
+    ? `<div class="job-title">${escapeHtml(d.degree)}</div>
+       <div class="job-meta">${escapeHtml(d.college)} ${d.graduationYear?" | "+escapeHtml(d.graduationYear):""} ${d.grade?" | "+escapeHtml(d.grade):""}</div>
+       <p>${escapeHtml(d.additionalEducation)}</p>` : "";
+
+  const skills=d.skills ? `<p>${escapeHtml(d.skills)}</p>` : "";
+  const soft=d.softSkills ? `<p>${escapeHtml(d.softSkills)}</p>` : "";
+  const cert=d.certifications ? `<ul>${linesToHtml(d.certifications)}</ul>` : "";
+  const languages=d.languages ? `<p>${escapeHtml(d.languages)}</p>` : "";
+
+  const content=`
+    ${section("Professional Summary",summary)}
+    ${section("Work Experience",experience)}
+    ${section("Projects",project)}
+    ${section("Education",education)}
+    ${section("Technical Skills",skills)}
+    ${section("Soft Skills",soft)}
+    ${section("Certifications",cert)}
+    ${section("Languages",languages)}
+  `;
+
+  if(d.template==="sidebar"){
+    return `
+      <div class="sidebar-left">
+        <h1>${escapeHtml(d.fullName)}</h1>
+        <p>${escapeHtml(d.jobTitle)}</p>
+        ${section("Contact",`<p>${contact}</p>`)}
+        ${section("Skills",skills)}
+        ${section("Soft Skills",soft)}
+        ${section("Languages",languages)}
+      </div>
+      <div class="sidebar-right">
+        ${section("Profile",summary)}
+        ${section("Experience",experience)}
+        ${section("Projects",project)}
+        ${section("Education",education)}
+        ${section("Certifications",cert)}
+      </div>
+    `;
+  }
+
+  return `
+    <h1>${escapeHtml(d.fullName || "Your Name")}</h1>
+    <p class="role">${escapeHtml(d.jobTitle || "Your Professional Title")}</p>
+    <div class="contact">${contact || "Email | Phone | Location"}</div>
+    ${content}
+  `;
+}
+
+/* NEW: LIVE PREVIEW UPDATE */
+
+function updateLivePreview(){
+  const preview=$("liveResumePreview");
+  if(!preview) return;
+
+  const d=getData();
+
+  preview.classList.toggle("preview-sidebar",d.template==="sidebar");
+  preview.style.fontFamily=d.fontStyle || "Arial";
+  preview.style.setProperty("--preview-accent",d.accentColor || "#635bff");
+
+  preview.innerHTML=buildResumeHtml(d);
+
+  if(d.template==="classic"){
+    const heading=preview.querySelector("h1");
+    const contact=preview.querySelector(".contact");
+
+    if(heading) heading.style.textAlign="center";
+    if(contact) contact.style.textAlign="center";
+  }
+
+  if(d.template==="elegant"){
+    preview.style.fontFamily="Georgia,serif";
+  }
+}
+
+/* Automatically update preview when user types */
+
+fieldIds.forEach(id=>{
+  const field=$(id);
+
+  if(field){
+    field.addEventListener("input",updateLivePreview);
+    field.addEventListener("change",updateLivePreview);
+  }
+});
+
+$("accentColor").addEventListener("input",updateLivePreview);
+$("accentColor").addEventListener("change",updateLivePreview);
+$("fontStyle").addEventListener("change",updateLivePreview);
+
+/* PDF DOWNLOAD */
+
+function downloadPDF(){
+  if(typeof html2pdf==="undefined"){
+    alert("PDF library could not load. Please refresh the page.");
+    return;
+  }
+
+  const d=getData();
+  const wrapper=document.createElement("div");
+  wrapper.style.position="fixed";
+  wrapper.style.left="-10000px";
+  wrapper.style.top="0";
+  wrapper.style.width="794px";
+  wrapper.style.background="#fff";
+
+  const paper=document.createElement("div");
+  paper.style.width="794px";
+  paper.style.padding="48px";
+  paper.style.background="#fff";
+  paper.style.color="#222";
+  paper.style.fontFamily=d.fontStyle || "Arial";
+  paper.style.fontSize="12px";
+  paper.style.lineHeight="1.55";
+  paper.style.boxSizing="border-box";
+
+  paper.innerHTML=buildResumeHtml(d);
+
+  const style=document.createElement("style");
+  style.textContent=`
+    h1{font-size:27px;margin:0 0 5px;color:${d.accentColor};}
+    .role{font-size:13px;font-weight:bold;margin:0 0 5px;}
+    .contact{font-size:9px;color:#667085;margin-bottom:17px;overflow-wrap:anywhere;}
+    h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;
+       border-bottom:1px solid #ddd;padding-bottom:5px;margin:20px 0 8px;
+       color:${d.accentColor};page-break-after:avoid;}
+    p{margin:4px 0;}
+    .job-title{font-weight:bold;margin-top:9px;page-break-after:avoid;}
+    .job-meta{color:#777;font-size:10px;}
+    ul{padding-left:18px;margin:5px 0;}
+    li{margin:3px 0;}
+    .sidebar-left{background:#243b5a;color:#fff;width:34%;padding:22px;float:left;min-height:900px;}
+    .sidebar-left h1{color:#fff;font-size:22px;}
+    .sidebar-left h3{color:#fff;border-color:#66758a;}
+    .sidebar-left p{overflow-wrap:anywhere;}
+    .sidebar-right{width:66%;padding:20px;float:left;}
+    .sidebar-right:after{content:"";display:block;clear:both;}
+  `;
+  paper.appendChild(style);
+
+  if(d.template==="classic"){
+    paper.style.fontFamily="Georgia,serif";
+    const heading=paper.querySelector("h1");
+    const contact=paper.querySelector(".contact");
+    if(heading) heading.style.textAlign="center";
+    if(contact) contact.style.textAlign="center";
+  }
+
+  wrapper.appendChild(paper);
+  document.body.appendChild(wrapper);
+
+  html2pdf().set({
+    margin:[10,10,10,10],
+    filename:(d.fullName || "My")+"-Resume.pdf",
+    image:{type:"jpeg",quality:0.98},
+    html2canvas:{scale:2,useCORS:true,backgroundColor:"#ffffff",scrollY:0},
+    jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},
+    pagebreak:{mode:["css","legacy"],avoid:["h3",".job-title"]}
+  }).from(paper).save().then(()=>{
+    wrapper.remove();
+  }).catch(error=>{
+    console.error("PDF error:",error);
+    wrapper.remove();
+    alert("PDF download failed. Please try again.");
+  });
+}
+
+function downloadTXT(){
+  const d=getData();
+  const content=[
+    d.fullName,d.jobTitle,
+    [d.email,d.phone,d.location,d.linkedin,d.website].filter(Boolean).join(" | "),
+    "",
+    "PROFESSIONAL SUMMARY",d.summary,"",
+    "WORK EXPERIENCE",d.experienceTitle,d.company,d.duration,d.responsibilities,"",
+    "PROJECTS",d.projectName,d.projectDescription,"",
+    "EDUCATION",d.degree,d.college,d.graduationYear,d.grade,d.additionalEducation,"",
+    "TECHNICAL SKILLS",d.skills,"",
+    "SOFT SKILLS",d.softSkills,"",
+    "CERTIFICATIONS",d.certifications,"",
+    "LANGUAGES",d.languages
+  ].join("\n");
+
+  const blob=new Blob([content],{type:"text/plain;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=(d.fullName || "Resume")+".txt";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+$("downloadPdfBtn").addEventListener("click",downloadPDF);
+$("downloadTxtBtn").addEventListener("click",downloadTXT);
+
+/* SUPABASE */
+
+function getClient(){
+  if(typeof supabaseClient!=="undefined" && supabaseClient){
+    return supabaseClient;
+  }
+  throw new Error("Supabase client not found. Check app.js loading order.");
+}
+
+async function getCurrentUser(){
+  const {data,error}=await getClient().auth.getUser();
+  if(error) throw error;
+  return data.user;
+}
+
+async function saveResume(){
+  const button=$("saveResumeBtn");
+  const status=$("saveStatus");
+
+  button.disabled=true;
+  button.textContent="Saving...";
+  status.textContent="";
+
+  try{
+    const user=await getCurrentUser();
+    if(!user){
+      alert("Please login before saving your resume.");
+      return;
+    }
+
+    const data=getData();
+    const title=$("resumeTitle").value.trim() ||
+      (data.fullName+" - Resume");
+
+    const payload={
+      user_id:user.id,
+      title,
+      template:selectedTemplate,
+      resume_data:data,
+      updated_at:new Date().toISOString()
+    };
+
+    let result;
+
+    if(editingResumeId){
+      result=await getClient()
+        .from("resumes")
+        .update(payload)
+        .eq("id",editingResumeId)
+        .eq("user_id",user.id)
+        .select("id")
+        .single();
+    }else{
+      result=await getClient()
+        .from("resumes")
+        .insert(payload)
+        .select("id")
+        .single();
+    }
+
+    if(result.error) throw result.error;
+
+    editingResumeId=result.data.id;
+    status.textContent="Resume saved successfully!";
+    await loadSavedResumes();
+
+  }catch(error){
+    console.error("Save resume error:",error);
+    alert("Could not save resume: "+(error.message || "Unknown error"));
+  }finally{
+    button.disabled=false;
+    button.textContent=editingResumeId?"Update Saved Resume":"Save Resume";
+  }
+}
+
+$("saveResumeBtn").addEventListener("click",saveResume);
+
+/* LOAD SAVED RESUMES */
+
+async function loadSavedResumes(){
+  const container=$("savedResumes");
+
+  try{
+    const user=await getCurrentUser();
+
+    if(!user){
+      container.innerHTML='<div class="empty-saved">Please login to view saved resumes.</div>';
+      return;
+    }
+
+    const {data,error}=await getClient()
+      .from("resumes")
+      .select("id,title,template,created_at")
+      .eq("user_id",user.id)
+      .order("updated_at",{ascending:false});
+
+    if(error) throw error;
+
+    if(!data || data.length===0){
+      container.innerHTML='<div class="empty-saved">No saved resumes yet. Create your first resume!</div>';
+      return;
+    }
+
+    container.innerHTML=data.map(item=>`
+      <div class="saved-item">
+        <div>
+          <strong>${escapeHtml(item.title)}</strong>
+          <small>${escapeHtml(templateNames[item.template] || item.template || "Resume")}</small>
+        </div>
+        <div class="saved-buttons">
+          <button data-open="${escapeHtml(item.id)}">Open</button>
+          <button class="delete" data-delete="${escapeHtml(item.id)}">Delete</button>
+        </div>
+      </div>
+    `).join("");
+
+    container.querySelectorAll("[data-open]").forEach(button=>{
+      button.addEventListener("click",()=>openResume(button.dataset.open));
+    });
+
+    container.querySelectorAll("[data-delete]").forEach(button=>{
+      button.addEventListener("click",()=>deleteResume(button.dataset.delete));
+    });
+
+  }catch(error){
+    console.error("Load resumes error:",error);
+    container.innerHTML='<div class="empty-saved">Could not load saved resumes.</div>';
+  }
+}
+
+/* OPEN RESUME */
+
+async function openResume(id){
+  try{
+    const user=await getCurrentUser();
+    if(!user) throw new Error("Please login first.");
+
+    const {data,error}=await getClient()
+      .from("resumes")
+      .select("*")
+      .eq("id",id)
+      .eq("user_id",user.id)
+      .single();
+
+    if(error) throw error;
+
+    editingResumeId=data.id;
+    $("resumeTitle").value=data.title || "";
+
+    setData(data.resume_data || {
+      template:data.template || "professional"
+    });
+
+    selectedTemplate=data.template || "professional";
+    updateTemplateSelection();
+    updateLivePreview();
+
+    $("saveResumeBtn").textContent="Update Saved Resume";
+    $("saveStatus").textContent="Saved resume opened.";
+
+    showStep(2);
+
+  }catch(error){
+    console.error("Open resume error:",error);
+    alert("Could not open resume: "+error.message);
+  }
+}
+
+/* DELETE RESUME */
+
+async function deleteResume(id){
+  if(!confirm("Are you sure you want to delete this resume?")) return;
+
+  try{
+    const user=await getCurrentUser();
+    if(!user) throw new Error("Please login first.");
+
+    const {error}=await getClient()
+      .from("resumes")
+      .delete()
+      .eq("id",id)
+      .eq("user_id",user.id);
+
+    if(error) throw error;
+
+    if(editingResumeId===id){
+      editingResumeId=null;
+      $("saveResumeBtn").textContent="Save Resume";
+    }
+
+    await loadSavedResumes();
+    alert("Resume deleted successfully.");
+
+  }catch(error){
+    console.error("Delete resume error:",error);
+    alert("Could not delete resume: "+error.message);
+  }
+}
+
+/* INITIALIZE */
+
+async function initializeResumeBuilder(){
+  if(typeof initShell==="function"){
+    initShell("resume");
+  }
+
+  selectTemplate("professional");
+  showStep(1);
+  updateLivePreview();
+  await loadSavedResumes();
+}
+
+initializeResumeBuilder();
+</script>
+
+</body>
+</html>
