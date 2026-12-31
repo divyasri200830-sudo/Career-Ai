@@ -1,1 +1,580 @@
-<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My profile | CareerAI</title><link rel="stylesheet" href="app.css"></head><body><header></header><main class="container page"><div class="page-title"><div><small>MY PROFILE</small><h1>Tell us about<br><i>your potential.</i></h1></div><span class="profile-status">Profile saved locally</span></div><form id="profileForm" class="profile-layout"><section class="panel"><h2>Personal information</h2><div class="profile-avatar">AM</div><div class="two"><label>First name<input id="firstName" placeholder="Alex"></label><label>Last name<input id="lastName" placeholder="Morgan"></label></div><div class="two"><label>Email<input id="profileEmail" type="email" placeholder="alex@email.com"></label><label>Phone<input id="profilePhone" placeholder="+91 98765 43210"></label></div><label>Location<input id="profileLocation" placeholder="Bengaluru, India"></label><label>Career goal<input id="careerGoal" placeholder="Frontend Developer"></label></section><section class="panel"><h2>Education and skills</h2><label>Degree<input id="degree" placeholder="Bachelor of Computer Science"></label><label>College / university<input id="college" placeholder="University of Technology"></label><div class="two"><label>CGPA / percentage<input id="marks" placeholder="8.4 CGPA"></label><label>Graduation year<input id="year" placeholder="2025"></label></div><label>Technical skills<input id="profileSkills" placeholder="JavaScript, React, HTML, CSS"></label><label>About you<textarea id="profileAbout" placeholder="Write a short professional introduction..."></textarea></label></section><button class="btn primary profile-save">Save profile →</button></form></main><script src="app.js"></script><script>initShell('profile');const ids=['firstName','lastName','profileEmail','profilePhone','profileLocation','careerGoal','degree','college','marks','year','profileSkills','profileAbout'];const p=store.get('careeraiUserProfile',{});ids.forEach(x=>{if(p[x])document.getElementById(x).value=p[x]});profileForm.onsubmit=e=>{e.preventDefault();store.set('careeraiUserProfile',Object.fromEntries(ids.map(x=>[x,document.getElementById(x).value])));document.querySelector('.profile-status').textContent='Profile saved just now';toast('Profile saved successfully')}</script></body></html>
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Profile | CareerAI</title>
+<link rel="stylesheet" href="app.css">
+
+<style>
+.avatar-upload {
+  display:flex;
+  align-items:center;
+  gap:18px;
+  margin:20px 0;
+}
+
+.profile-avatar {
+  width:90px;
+  height:90px;
+  border-radius:50%;
+  background:#d9f2e2;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  font-size:25px;
+  font-weight:700;
+  flex-shrink:0;
+}
+
+.profile-avatar img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+.avatar-controls {
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.avatar-controls input {
+  max-width:220px;
+}
+
+.profile-status {
+  display:inline-block;
+}
+
+.profile-save:disabled {
+  opacity:.6;
+  cursor:wait;
+}
+</style>
+</head>
+
+<body>
+
+<header></header>
+
+<main class="container page">
+
+<div class="page-title">
+  <div>
+    <small>MY PROFILE</small>
+    <h1>Tell us about<br><i>your potential.</i></h1>
+  </div>
+
+  <span class="profile-status" id="profileStatus">
+    Loading profile...
+  </span>
+</div>
+
+<form id="profileForm" class="profile-layout">
+
+<section class="panel">
+
+<h2>Personal information</h2>
+
+<div class="avatar-upload">
+
+  <div class="profile-avatar" id="avatarPreview">
+    CA
+  </div>
+
+  <div class="avatar-controls">
+    <strong>Profile photo</strong>
+
+    <input
+      type="file"
+      id="avatarInput"
+      accept="image/png,image/jpeg,image/webp"
+    >
+
+    <small>JPG, PNG or WEBP. Maximum 2 MB.</small>
+  </div>
+
+</div>
+
+<div class="two">
+
+<label>First name
+<input id="firstName" placeholder="Alex" required>
+</label>
+
+<label>Last name
+<input id="lastName" placeholder="Morgan">
+</label>
+
+</div>
+
+<div class="two">
+
+<label>Email
+<input id="profileEmail" type="email" readonly>
+</label>
+
+<label>Phone
+<input id="profilePhone" placeholder="+91 98765 43210">
+</label>
+
+</div>
+
+<label>Location
+<input id="profileLocation" placeholder="Chennai, India">
+</label>
+
+<label>Career goal
+<input id="careerGoal" placeholder="Frontend Developer">
+</label>
+
+</section>
+
+<section class="panel">
+
+<h2>Education and skills</h2>
+
+<label>Degree
+<input id="degree" placeholder="Bachelor of Computer Science">
+</label>
+
+<label>College / university
+<input id="college" placeholder="University name">
+</label>
+
+<div class="two">
+
+<label>CGPA / percentage
+<input id="marks" placeholder="8.4 CGPA">
+</label>
+
+<label>Graduation year
+<input id="year" type="number" min="1900" max="2100" placeholder="2027">
+</label>
+
+</div>
+
+<label>Technical skills
+<input id="profileSkills" placeholder="JavaScript, React, HTML, CSS">
+</label>
+
+<label>About you
+<textarea id="profileAbout" placeholder="Write a short professional introduction..."></textarea>
+</label>
+
+</section>
+
+<button class="btn primary profile-save" id="saveProfile" type="submit">
+Save profile →
+</button>
+
+</form>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="app.js"></script>
+
+<script>
+
+// ========================================
+// CAREERAI PROFILE MANAGEMENT
+// ========================================
+
+let currentUser = null;
+let avatarUrl = '';
+let previewObjectUrl = null;
+
+const $ = id => document.getElementById(id);
+
+function setStatus(message) {
+  $('profileStatus').textContent = message;
+}
+
+// ========================================
+// AVATAR PREVIEW
+// ========================================
+
+function updateAvatar(url, name) {
+
+  const preview = $('avatarPreview');
+
+  if (url) {
+
+    const img = document.createElement('img');
+
+    img.src = url;
+    img.alt = 'Profile photo';
+
+    img.onerror = () => {
+      preview.textContent = getInitials(name);
+    };
+
+    preview.replaceChildren(img);
+
+  } else {
+
+    preview.textContent = getInitials(name);
+
+  }
+}
+
+function getInitials(name) {
+
+  return (name || 'CA')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(word => word[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+}
+
+// ========================================
+// LOAD PROFILE
+// ========================================
+
+async function loadProfile() {
+
+  setStatus('Loading profile...');
+
+  const {
+    data: { user },
+    error
+  } = await supabaseClient.auth.getUser();
+
+  if (error || !user) {
+    location.replace('login.html');
+    return;
+  }
+
+  currentUser = user;
+
+  const metadata = user.user_metadata || {};
+
+  const {
+    data: profile,
+    error: profileError
+  } = await supabaseClient
+    .from('student_profiles')
+    .select('*')
+    .eq('user_id', user.id)
+    .maybeSingle();
+
+  if (profileError) {
+
+    console.error('Profile load error:', profileError);
+
+    toast('Could not load saved profile');
+
+  }
+
+  const p = profile || {};
+
+  const fullName =
+    p.full_name ||
+    metadata.full_name ||
+    metadata.name ||
+    '';
+
+  const nameParts = fullName.trim().split(/\s+/);
+
+  $('firstName').value =
+    p.first_name ||
+    metadata.first_name ||
+    nameParts[0] ||
+    '';
+
+  $('lastName').value =
+    p.last_name ||
+    metadata.last_name ||
+    nameParts.slice(1).join(' ');
+
+  $('profileEmail').value = user.email || '';
+
+  $('profilePhone').value = p.phone || '';
+
+  $('profileLocation').value =
+    p.location ||
+    metadata.location ||
+    '';
+
+  $('careerGoal').value =
+    p.career_goal ||
+    metadata.career_goal ||
+    '';
+
+  $('degree').value =
+    p.course ||
+    metadata.degree ||
+    '';
+
+  $('college').value = p.college || '';
+
+  $('marks').value =
+    p.marks ||
+    metadata.marks ||
+    '';
+
+  $('year').value = p.graduation_year || '';
+
+  $('profileSkills').value =
+    p.skills ||
+    metadata.skills ||
+    '';
+
+  $('profileAbout').value =
+    p.about ||
+    metadata.about ||
+    '';
+
+  // Load saved profile photo
+  avatarUrl = p.avatar_url || metadata.avatar_url || '';
+
+  updateAvatar(avatarUrl, fullName);
+
+  setStatus(
+    profile ? 'Profile saved' : 'Complete your profile'
+  );
+}
+
+// ========================================
+// IMAGE SELECTION
+// ========================================
+
+$('avatarInput').addEventListener('change', event => {
+
+  const file = event.target.files[0];
+
+  if (!file) return;
+
+  const allowedTypes = [
+    'image/jpeg',
+    'image/png',
+    'image/webp'
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+
+    toast('Only JPG, PNG and WEBP images allowed');
+
+    event.target.value = '';
+    return;
+  }
+
+  if (file.size > 2 * 1024 * 1024) {
+
+    toast('Photo must be below 2 MB');
+
+    event.target.value = '';
+    return;
+  }
+
+  if (previewObjectUrl) {
+    URL.revokeObjectURL(previewObjectUrl);
+  }
+
+  previewObjectUrl = URL.createObjectURL(file);
+
+  updateAvatar(
+    previewObjectUrl,
+    $('firstName').value
+  );
+
+});
+
+// ========================================
+// SAVE PROFILE
+// ========================================
+
+$('profileForm').addEventListener('submit', async event => {
+
+  event.preventDefault();
+
+  if (!currentUser) {
+    toast('Please login again');
+    return;
+  }
+
+  const button = $('saveProfile');
+
+  button.disabled = true;
+  button.textContent = 'Saving...';
+
+  setStatus('Saving profile...');
+
+  try {
+
+    const firstName = $('firstName').value.trim();
+
+    const lastName = $('lastName').value.trim();
+
+    const fullName = `${firstName} ${lastName}`.trim();
+
+    const file = $('avatarInput').files[0];
+
+    // Upload profile photo
+
+    if (file) {
+
+      const extension = file.type === 'image/jpeg'
+        ? 'jpg'
+        : file.type.split('/')[1];
+
+      const path =
+        `${currentUser.id}/avatar.${extension}`;
+
+      const {
+        error: uploadError
+      } = await supabaseClient.storage
+        .from('avatars')
+        .upload(path, file, {
+          upsert: true,
+          contentType: file.type,
+          cacheControl: '3600'
+        });
+
+      if (uploadError) {
+
+        throw new Error(
+          'Image upload failed: ' + uploadError.message
+        );
+
+      }
+
+      const { data: urlData } =
+        supabaseClient.storage
+          .from('avatars')
+          .getPublicUrl(path);
+
+      avatarUrl =
+        urlData.publicUrl +
+        '?v=' + Date.now();
+
+    }
+
+    // Save Supabase user metadata
+
+    const {
+      error: metadataError
+    } = await supabaseClient.auth.updateUser({
+
+      data: {
+        first_name: firstName,
+        last_name: lastName,
+        full_name: fullName,
+        avatar_url: avatarUrl,
+
+        location: $('profileLocation').value.trim(),
+
+        career_goal: $('careerGoal').value.trim(),
+
+        degree: $('degree').value.trim(),
+
+        marks: $('marks').value.trim(),
+
+        skills: $('profileSkills').value.trim(),
+
+        about: $('profileAbout').value.trim()
+      }
+
+    });
+
+    if (metadataError) throw metadataError;
+
+    // Save database profile
+
+    const profileData = {
+
+      user_id: currentUser.id,
+
+      full_name: fullName,
+
+      email: currentUser.email,
+
+      phone: $('profilePhone').value.trim(),
+
+      college: $('college').value.trim(),
+
+      course: $('degree').value.trim(),
+
+      graduation_year: $('year').value
+        ? parseInt($('year').value, 10)
+        : null,
+
+      avatar_url: avatarUrl
+
+    };
+
+    const {
+      error: dbError
+    } = await supabaseClient
+      .from('student_profiles')
+      .upsert(profileData, {
+        onConflict: 'user_id'
+      });
+
+    if (dbError) throw dbError;
+
+    // Update current user session
+
+    const {
+      data: { user: updatedUser }
+    } = await supabaseClient.auth.getUser();
+
+    if (updatedUser) {
+      currentUser = updatedUser;
+    }
+
+    updateAvatar(avatarUrl, fullName);
+
+    $('avatarInput').value = '';
+
+    if (previewObjectUrl) {
+      URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = null;
+    }
+
+    setStatus('Profile saved successfully');
+
+    toast('Profile saved successfully!');
+
+  } catch (error) {
+
+    console.error('Profile save error:', error);
+
+    setStatus('Save failed');
+
+    toast(error.message || 'Could not save profile');
+
+  } finally {
+
+    button.disabled = false;
+
+    button.textContent = 'Save profile →';
+
+  }
+
+});
+
+// ========================================
+// INITIALIZE
+// ========================================
+
+(async () => {
+
+  const allowed = await initShell('profile');
+
+  if (allowed) {
+    await loadProfile();
+  }
+
+})();
+</script>
+
+</body>
+</html>
