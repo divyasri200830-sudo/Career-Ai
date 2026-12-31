@@ -1,1 +1,715 @@
-<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Applications | CareerAI</title><link rel="stylesheet" href="app.css"></head><body><header></header><main class="container page"><div class="page-title"><div><small>APPLICATION TRACKER</small><h1>Keep every application<br><i>moving forward.</i></h1></div></div><div id="tracker" class="tracker-grid"></div></main><script src="app.js"></script><script>initShell('tracker');const stages=['saved','applied','interview','selected'];let t=store.get('careeraiTracker',{});const demo=[['Junior Frontend Developer','BrightLabs'],['Product Design Intern','Nimble Studio'],['Business Analyst — Graduate','Northstar']];function render(){tracker.innerHTML=stages.map(s=>`<section class="stage"><h2>${s[0].toUpperCase()+s.slice(1)} <span>${Object.values(t).filter(x=>x===s).length}</span></h2>${Object.entries(t).filter(([i,x])=>x===s).map(([i])=>`<article><b>${demo[i]?.[0]||'Saved opportunity'}</b><small>${demo[i]?.[1]||'CareerAI job listing'}</small><select onchange="move('${i}',this.value)">${stages.map(x=>`<option value="${x}" ${x===s?'selected':''}>${x}</option>`).join('')}</select></article>`).join('')||'<p class="empty">No applications here yet</p>'}</section>`).join('')}function move(i,s){t[i]=s;store.set('careeraiTracker',t);render();toast('Application moved to '+s)}if(!Object.keys(t).length)t={0:'applied',1:'interview'};render()</script></body></html>
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Applications | CareerAI</title>
+<link rel="stylesheet" href="app.css">
+
+<style>
+.tracker-grid {
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:18px;
+    margin-top:35px;
+}
+
+.stage {
+    background:#f7f8f3;
+    border:1px solid #e5e9df;
+    border-radius:13px;
+    padding:18px;
+    min-height:260px;
+}
+
+.stage h2 {
+    color:#1c332a;
+    font-size:17px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin:0 0 18px;
+    text-transform:capitalize;
+}
+
+.stage h2 span {
+    background:#e5ecd9;
+    color:#49623c;
+    border-radius:20px;
+    padding:4px 10px;
+    font-size:12px;
+}
+
+.tracker-card {
+    position:relative;
+    background:#fff;
+    border:1px solid #e6e9e2;
+    border-radius:10px;
+    padding:15px;
+    margin-bottom:13px;
+    box-shadow:0 3px 12px rgba(0,0,0,.035);
+}
+
+.tracker-card b {
+    display:block;
+    color:#1c332a;
+    font-size:14px;
+    line-height:1.5;
+    padding-right:28px;
+}
+
+.tracker-card small {
+    display:block;
+    color:#718071;
+    font-size:12px;
+    margin-top:5px;
+}
+
+.tracker-card .job-location {
+    margin-top:7px;
+}
+
+.tracker-card button,
+.tracker-card a {
+    display:block;
+    width:100%;
+    box-sizing:border-box;
+    text-align:center;
+    padding:10px;
+    margin-top:12px;
+    border-radius:7px;
+    font-size:12px;
+    font-weight:700;
+    font-family:inherit;
+    cursor:pointer;
+    text-decoration:none;
+}
+
+.mark-applied {
+    background:#1c332a;
+    border:1px solid #1c332a;
+    color:#fff;
+}
+
+.mark-applied:hover {
+    background:#c9ef76;
+    border-color:#c9ef76;
+    color:#172b24;
+}
+
+.view-job {
+    background:#f1f3e9;
+    color:#536647;
+    border:1px solid #d9ded8;
+}
+
+.stage-select {
+    width:100%;
+    margin-top:10px;
+    padding:9px;
+    border:1px solid #d9ded8;
+    border-radius:7px;
+    background:#fff;
+    color:#1c332a;
+    font-family:inherit;
+    font-size:12px;
+}
+
+/* SMALL TRASH BUTTON */
+
+.trash-btn {
+    position:absolute;
+    top:10px;
+    right:10px;
+    width:29px !important;
+    height:29px;
+    padding:0 !important;
+    margin:0 !important;
+    display:flex !important;
+    align-items:center;
+    justify-content:center;
+    background:#fff5f5;
+    color:#d04444;
+    border:1px solid #f2dada;
+    border-radius:7px;
+    cursor:pointer;
+    transition:.2s ease;
+}
+
+.trash-btn:hover {
+    background:#dc3545;
+    color:#fff;
+    border-color:#dc3545;
+    transform:scale(1.06);
+}
+
+.trash-btn:disabled {
+    opacity:.5;
+    cursor:not-allowed;
+    transform:none;
+}
+
+.trash-btn svg {
+    width:15px;
+    height:15px;
+    stroke:currentColor;
+    fill:none;
+    stroke-width:1.8;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+}
+
+.tracker-empty {
+    color:#8a9388;
+    font-size:13px;
+    text-align:center;
+    padding:25px 5px;
+}
+
+.tracker-notice {
+    display:none;
+    padding:12px 16px;
+    border-radius:8px;
+    margin-top:20px;
+    font-size:13px;
+}
+
+.tracker-notice.success {
+    display:block;
+    background:#e8f4df;
+    color:#386b36;
+}
+
+.tracker-notice.error {
+    display:block;
+    background:#feecec;
+    color:#b42318;
+}
+
+@media(max-width:1000px) {
+    .tracker-grid {
+        grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+}
+
+@media(max-width:600px) {
+    .tracker-grid {
+        grid-template-columns:1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header></header>
+
+<main class="container page">
+
+    <div class="page-title">
+        <div>
+            <small>APPLICATION TRACKER</small>
+            <h1>
+                Keep every application<br>
+                <i>moving forward.</i>
+            </h1>
+        </div>
+    </div>
+
+    <div id="trackerNotice" class="tracker-notice"></div>
+
+    <div id="tracker" class="tracker-grid">
+        <p>Loading your applications...</p>
+    </div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="app.js"></script>
+
+<script>
+if(typeof initShell==="function") {
+    initShell("tracker");
+}
+
+const db=window.supabase.createClient(
+    window.CAREERAI_SUPABASE_URL,
+    window.CAREERAI_SUPABASE_PUBLISHABLE_KEY
+);
+
+const tracker=document.getElementById("tracker");
+const notice=document.getElementById("trackerNotice");
+
+const stages=["saved","applied","interview","selected"];
+
+let currentUser=null;
+let savedJobs=[];
+let applicationJobs=[];
+
+function escapeHTML(value) {
+    return String(value??"").replace(/[&<>"']/g,char=>({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#039;"
+    })[char]);
+}
+
+function safeURL(value) {
+    try {
+        const url=new URL(value);
+        return ["http:","https:"].includes(url.protocol)?url.href:null;
+    } catch {
+        return null;
+    }
+}
+
+function showNotice(message,type="success") {
+    notice.textContent=message;
+    notice.className="tracker-notice "+type;
+}
+
+/* TRASH ICON */
+
+function trashButton(source,id) {
+    return `
+        <button type="button"
+            class="trash-btn"
+            data-delete-source="${escapeHTML(source)}"
+            data-delete-id="${escapeHTML(id)}"
+            title="Delete"
+            aria-label="Delete application">
+            <svg viewBox="0 0 24 24">
+                <path d="M3 6h18"/>
+                <path d="M8 6V4h8v2"/>
+                <path d="M19 6l-1 14H6L5 6"/>
+                <path d="M10 11v5M14 11v5"/>
+            </svg>
+        </button>
+    `;
+}
+
+/* LOAD USER */
+
+async function loadUser() {
+    const {data,error}=await db.auth.getUser();
+
+    if(error) throw error;
+
+    currentUser=data?.user||null;
+
+    if(!currentUser) {
+        window.location.href="login.html";
+        return false;
+    }
+
+    return true;
+}
+
+/* LOAD SAVED JOBS */
+
+async function loadSavedJobs() {
+    const {data,error}=await db
+        .from("saved_jobs")
+        .select("*")
+        .eq("user_id",currentUser.id)
+        .order("created_at",{ascending:false});
+
+    if(error) throw error;
+
+    savedJobs=data||[];
+}
+
+/* LOAD INTERNAL APPLICATIONS */
+
+async function loadInternalApplications() {
+    const {data,error}=await db
+        .from("applications")
+        .select("*")
+        .eq("user_id",currentUser.id)
+        .order("created_at",{ascending:false});
+
+    if(error) throw error;
+
+    const rows=data||[];
+
+    const jobIds=rows.map(item=>item.job_id).filter(Boolean);
+
+    let jobsMap={};
+
+    if(jobIds.length) {
+        const {data:jobs,error:jobError}=await db
+            .from("jobs")
+            .select("*")
+            .in("id",jobIds);
+
+        if(jobError) throw jobError;
+
+        (jobs||[]).forEach(job=>{
+            jobsMap[String(job.id)]=job;
+        });
+    }
+
+    return rows.map(item=>({
+        source:"careerai",
+        ref:String(item.job_id),
+        title:jobsMap[String(item.job_id)]?.title||"CareerAI job",
+        company:jobsMap[String(item.job_id)]?.company||"Company not specified",
+        location:jobsMap[String(item.job_id)]?.location||"",
+        apply_url:jobsMap[String(item.job_id)]?.apply_url||"",
+        status:item.status||"applied",
+        created_at:item.created_at,
+        db_id:item.id
+    }));
+}
+
+/* LOAD EXTERNAL APPLICATIONS */
+
+async function loadExternalApplications() {
+    const {data,error}=await db
+        .from("external_applications")
+        .select("*")
+        .eq("user_id",currentUser.id)
+        .order("created_at",{ascending:false});
+
+    if(error) throw error;
+
+    return (data||[]).map(item=>({
+        source:"adzuna",
+        ref:String(item.external_job_id),
+        title:item.job_title||"External job",
+        company:item.company||"Company not specified",
+        location:item.location||"",
+        apply_url:item.apply_url||"",
+        status:item.status||"applied",
+        created_at:item.created_at,
+        db_id:item.id
+    }));
+}
+
+/* CREATE TRACKER CARD */
+
+function renderCard(job,isSaved=false) {
+    const url=safeURL(job.apply_url);
+
+    return `
+    <article class="tracker-card">
+
+        ${trashButton(
+            isSaved?"saved":job.source,
+            isSaved?job.db_id:job.db_id
+        )}
+
+        <b>${escapeHTML(job.title)}</b>
+
+        <small>${escapeHTML(job.company||"Company not specified")}</small>
+
+        ${job.location?`
+            <small class="job-location">📍 ${escapeHTML(job.location)}</small>
+        `:""}
+
+        ${url?`
+            <a class="view-job" href="${escapeHTML(url)}"
+               target="_blank" rel="noopener noreferrer">
+               View Job
+            </a>
+        `:""}
+
+        ${isSaved?`
+            <button class="mark-applied"
+                data-mark-id="${escapeHTML(job.id)}">
+                Mark as Applied
+            </button>
+        `:`
+            <select class="stage-select"
+                data-status-source="${escapeHTML(job.source)}"
+                data-status-ref="${escapeHTML(job.ref)}">
+                ${["applied","interview","selected","rejected"].map(status=>`
+                    <option value="${status}" ${job.status===status?"selected":""}>
+                        ${status.charAt(0).toUpperCase()+status.slice(1)}
+                    </option>
+                `).join("")}
+            </select>
+        `}
+
+    </article>`;
+}
+
+/* RENDER TRACKER */
+
+function render() {
+    const cards={
+        saved:[],
+        applied:[],
+        interview:[],
+        selected:[]
+    };
+
+    savedJobs.forEach(job=>{
+        cards.saved.push(renderCard({
+            id:job.id,
+            db_id:job.id,
+            title:job.job_title,
+            company:job.company,
+            location:job.location,
+            apply_url:job.apply_url
+        },true));
+    });
+
+    applicationJobs.forEach(job=>{
+        const status=String(job.status||"applied").toLowerCase();
+
+        const card=renderCard(job,false);
+
+        if(cards[status]) {
+            cards[status].push(card);
+        } else if(status==="pending") {
+            cards.applied.push(card);
+        }
+    });
+
+    tracker.innerHTML=stages.map(stage=>`
+        <section class="stage">
+            <h2>
+                ${stage}
+                <span>${cards[stage].length}</span>
+            </h2>
+
+            ${cards[stage].join("")||`
+                <p class="tracker-empty">No applications here yet</p>
+            `}
+        </section>
+    `).join("");
+}
+
+/* MARK SAVED JOB AS APPLIED */
+
+async function markAsApplied(savedId,button) {
+    const job=savedJobs.find(item=>String(item.id)===String(savedId));
+
+    if(!job) return;
+
+    button.disabled=true;
+    button.textContent="Saving...";
+
+    let error=null;
+
+    if(job.source==="adzuna") {
+        const result=await db.from("external_applications").insert({
+            user_id:currentUser.id,
+            external_job_id:String(job.job_ref),
+            job_title:job.job_title,
+            company:job.company||"",
+            location:job.location||"",
+            apply_url:safeURL(job.apply_url),
+            status:"applied"
+        });
+
+        error=result.error;
+
+        if(error?.code==="23505") error=null;
+
+    } else {
+        const result=await db.from("applications").insert({
+            user_id:currentUser.id,
+            job_id:job.job_ref,
+            status:"pending"
+        });
+
+        error=result.error;
+
+        if(error?.code==="23505") error=null;
+    }
+
+    if(error) {
+        console.error("Mark applied error:",error);
+        button.disabled=false;
+        button.textContent="Mark as Applied";
+        showNotice("Unable to update: "+error.message,"error");
+        return;
+    }
+
+    const deleteResult=await db
+        .from("saved_jobs")
+        .delete()
+        .eq("id",job.id)
+        .eq("user_id",currentUser.id);
+
+    if(deleteResult.error) {
+        console.error("Saved job removal error:",deleteResult.error);
+        showNotice("Application saved, but Saved job could not be removed.","error");
+    } else {
+        showNotice("Job moved to Applied successfully!");
+    }
+
+    await loadAll();
+}
+
+/* DELETE SAVED OR APPLIED JOB - NO POPUP */
+
+async function deleteJob(source,id,button) {
+    button.disabled=true;
+
+    try {
+        let result;
+
+        if(source==="saved") {
+            result=await db
+                .from("saved_jobs")
+                .delete()
+                .eq("id",id)
+                .eq("user_id",currentUser.id);
+
+        } else if(source==="adzuna") {
+            result=await db
+                .from("external_applications")
+                .delete()
+                .eq("id",id)
+                .eq("user_id",currentUser.id);
+
+        } else if(source==="careerai") {
+            result=await db
+                .from("applications")
+                .delete()
+                .eq("id",id)
+                .eq("user_id",currentUser.id);
+
+        } else {
+            throw new Error("Invalid delete request.");
+        }
+
+        if(result.error) throw result.error;
+
+        showNotice(
+            source==="saved"
+                ?"Saved job deleted successfully!"
+                :"Application deleted successfully!"
+        );
+
+        await loadAll();
+
+    } catch(error) {
+        console.error("Delete error:",error);
+        button.disabled=false;
+        showNotice("Unable to delete: "+error.message,"error");
+    }
+}
+
+/* UPDATE APPLICATION STATUS */
+
+async function updateStatus(source,ref,newStatus) {
+    let result;
+
+    if(source==="adzuna") {
+        result=await db.from("external_applications")
+            .update({status:newStatus})
+            .eq("user_id",currentUser.id)
+            .eq("external_job_id",ref);
+    } else {
+        result=await db.from("applications")
+            .update({status:newStatus})
+            .eq("user_id",currentUser.id)
+            .eq("job_id",ref);
+    }
+
+    if(result.error) {
+        console.error(result.error);
+        showNotice("Unable to update status: "+result.error.message,"error");
+        return;
+    }
+
+    showNotice("Application status updated!");
+    await loadAll();
+}
+
+/* LOAD EVERYTHING */
+
+async function loadAll() {
+    tracker.innerHTML="<p>Loading your applications...</p>";
+
+    try {
+        await loadSavedJobs();
+
+        const [internal,external]=await Promise.all([
+            loadInternalApplications(),
+            loadExternalApplications()
+        ]);
+
+        applicationJobs=[...internal,...external];
+
+        render();
+
+    } catch(error) {
+        console.error("Tracker loading error:",error);
+        tracker.innerHTML=`
+            <div class="tracker-empty">
+                Unable to load applications.<br>
+                ${escapeHTML(error.message||"Please try again.")}
+            </div>
+        `;
+    }
+}
+
+/* BUTTON EVENTS */
+
+tracker.addEventListener("click",async event=>{
+
+    // DELETE BUTTON
+    const deleteButton=event.target.closest("[data-delete-source]");
+
+    if(deleteButton) {
+        if(deleteButton.disabled) return;
+
+        await deleteJob(
+            deleteButton.dataset.deleteSource,
+            deleteButton.dataset.deleteId,
+            deleteButton
+        );
+
+        return;
+    }
+
+    // MARK AS APPLIED BUTTON
+    const markButton=event.target.closest("[data-mark-id]");
+
+    if(markButton&&!markButton.disabled) {
+        await markAsApplied(markButton.dataset.markId,markButton);
+    }
+});
+
+tracker.addEventListener("change",async event=>{
+    const select=event.target.closest("[data-status-source]");
+
+    if(!select) return;
+
+    await updateStatus(
+        select.dataset.statusSource,
+        select.dataset.statusRef,
+        select.value
+    );
+});
+
+/* INITIALIZE */
+
+async function initTracker() {
+    try {
+        const loggedIn=await loadUser();
+
+        if(!loggedIn) return;
+
+        await loadAll();
+
+    } catch(error) {
+        console.error(error);
+        tracker.innerHTML="<p class='tracker-empty'>Unable to initialize tracker.</p>";
+    }
+}
+
+initTracker();
+</script>
+
+</body>
+</html>
