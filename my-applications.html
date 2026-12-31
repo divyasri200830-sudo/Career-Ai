@@ -1,0 +1,389 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Applications | CareerAI</title>
+    <link rel="stylesheet" href="app.css">
+
+    <style>
+        .applications-page {
+            padding-top: 45px;
+            padding-bottom: 70px;
+        }
+
+        .applications-heading {
+            margin-bottom: 30px;
+        }
+
+        .applications-heading small {
+            color: #71816e;
+            letter-spacing: 2px;
+            font-weight: 700;
+        }
+
+        .applications-heading h1 {
+            font-size: clamp(30px, 5vw, 48px);
+            margin: 12px 0;
+        }
+
+        .application-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: #fff;
+            padding: 22px;
+            border-radius: 15px;
+            border: 1px solid #e8ebdf;
+        }
+
+        .stat-card span {
+            color: #71816e;
+            font-size: 14px;
+        }
+
+        .stat-card h2 {
+            margin: 8px 0 0;
+            font-size: 30px;
+            color: #183b2b;
+        }
+
+        .applications-list {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .application-card {
+            background: #fff;
+            border: 1px solid #e8ebdf;
+            border-radius: 16px;
+            padding: 23px;
+        }
+
+        .application-card h3 {
+            margin: 12px 0 7px;
+            color: #183b2b;
+        }
+
+        .application-card p {
+            color: #71816e;
+            margin: 7px 0;
+            font-size: 14px;
+        }
+
+        .application-status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 30px;
+            background: #edf5e8;
+            color: #315c32;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: capitalize;
+        }
+
+        .application-type {
+            font-size: 11px;
+            color: #777;
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+
+        .application-card a {
+            display: inline-block;
+            margin-top: 15px;
+            background: #183b2b;
+            color: white;
+            padding: 10px 17px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 13px;
+        }
+
+        .empty-applications {
+            background: white;
+            border: 1px solid #e8ebdf;
+            border-radius: 15px;
+            padding: 45px 20px;
+            text-align: center;
+            color: #71816e;
+            grid-column: 1 / -1;
+        }
+
+        .loading-message {
+            padding: 35px;
+            text-align: center;
+            color: #71816e;
+        }
+
+        @media(max-width: 700px) {
+            .application-stats {
+                grid-template-columns: 1fr;
+            }
+
+            .applications-list {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header></header>
+
+<main class="container page applications-page">
+
+    <div class="applications-heading">
+        <small>APPLICATION TRACKER</small>
+        <h1>My <i>Applications.</i></h1>
+        <p>Track all your job applications in one place.</p>
+    </div>
+
+    <div class="application-stats">
+        <div class="stat-card">
+            <span>Total Applications</span>
+            <h2 id="totalCount">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <span>Applied</span>
+            <h2 id="appliedCount">0</h2>
+        </div>
+
+        <div class="stat-card">
+            <span>Interviews</span>
+            <h2 id="interviewCount">0</h2>
+        </div>
+    </div>
+
+    <div id="applicationsList" class="applications-list">
+        <div class="loading-message">Loading your applications...</div>
+    </div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="app.js"></script>
+
+<script>
+    initShell('applications');
+
+    const db = window.supabase.createClient(
+        window.CAREERAI_SUPABASE_URL,
+        window.CAREERAI_SUPABASE_PUBLISHABLE_KEY
+    );
+
+    const list = document.getElementById('applicationsList');
+
+    let allApplications = [];
+
+    function escapeHTML(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        })[char]);
+    }
+
+    function safeURL(value) {
+        try {
+            const url = new URL(value);
+            return ['http:', 'https:'].includes(url.protocol)
+                ? url.href
+                : '';
+        } catch {
+            return '';
+        }
+    }
+
+    function formatDate(value) {
+        if (!value) return 'Date unavailable';
+
+        return new Date(value).toLocaleDateString('en-IN', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric'
+        });
+    }
+
+    async function loadApplications() {
+        try {
+            const { data: authData, error: authError } =
+                await db.auth.getUser();
+
+            if (authError) throw authError;
+
+            const user = authData.user;
+
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            // Internal CareerAI applications
+            const { data: internalApps, error: internalError } =
+                await db
+                    .from('applications')
+                    .select('id, job_id, status, created_at')
+                    .eq('user_id', user.id)
+                    .order('created_at', { ascending: false });
+
+            if (internalError) throw internalError;
+
+            // External Adzuna applications
+            const { data: externalApps, error: externalError } =
+                await db
+                    .from('external_applications')
+                    .select('*')
+                    .eq('user_id', user.id)
+                    .order('created_at', { ascending: false });
+
+            if (externalError) throw externalError;
+
+            // Get internal job details
+            let internalJobs = [];
+
+            const jobIds = (internalApps || [])
+                .map(app => app.job_id)
+                .filter(Boolean);
+
+            if (jobIds.length > 0) {
+                const { data: jobs, error: jobsError } = await db
+                    .from('jobs')
+                    .select('*')
+                    .in('id', jobIds);
+
+                if (jobsError) throw jobsError;
+
+                internalJobs = jobs || [];
+            }
+
+            const jobMap = new Map(
+                internalJobs.map(job => [String(job.id), job])
+            );
+
+            const formattedInternal = (internalApps || []).map(app => {
+                const job = jobMap.get(String(app.job_id)) || {};
+
+                return {
+                    title: job.title || 'CareerAI Job',
+                    company: job.company || 'Company unavailable',
+                    location: job.location || 'Location unavailable',
+                    status: app.status || 'applied',
+                    date: app.created_at,
+                    url: job.apply_url || '',
+                    source: 'CareerAI'
+                };
+            });
+
+            const formattedExternal = (externalApps || []).map(app => ({
+                title: app.job_title || 'External Job',
+                company: app.company || 'Company unavailable',
+                location: app.location || 'Location unavailable',
+                status: app.status || 'applied',
+                date: app.created_at,
+                url: app.apply_url || '',
+                source: 'Adzuna'
+            }));
+
+            allApplications = [
+                ...formattedInternal,
+                ...formattedExternal
+            ].sort((a, b) =>
+                new Date(b.date || 0) - new Date(a.date || 0)
+            );
+
+            renderApplications();
+
+        } catch (error) {
+            console.error('Applications loading error:', error);
+
+            list.innerHTML = `
+                <div class="empty-applications">
+                    <h3>Unable to load applications</h3>
+                    <p>${escapeHTML(error.message)}</p>
+                    <button onclick="loadApplications()">Try Again</button>
+                </div>
+            `;
+        }
+    }
+
+    function renderApplications() {
+        const total = allApplications.length;
+
+        const applied = allApplications.filter(app =>
+            ['applied', 'pending'].includes(
+                String(app.status).toLowerCase()
+            )
+        ).length;
+
+        const interviews = allApplications.filter(app =>
+            String(app.status).toLowerCase() === 'interview'
+        ).length;
+
+        document.getElementById('totalCount').textContent = total;
+        document.getElementById('appliedCount').textContent = applied;
+        document.getElementById('interviewCount').textContent = interviews;
+
+        if (total === 0) {
+            list.innerHTML = `
+                <div class="empty-applications">
+                    <h3>No applications yet</h3>
+                    <p>Apply for jobs and they will appear here.</p>
+                    <a href="jobs.html">Find Jobs</a>
+                </div>
+            `;
+            return;
+        }
+
+        list.innerHTML = allApplications.map(app => {
+            const url = safeURL(app.url);
+
+            return `
+                <article class="application-card">
+
+                    <span class="application-type">
+                        ${escapeHTML(app.source)} APPLICATION
+                    </span>
+
+                    <h3>${escapeHTML(app.title)}</h3>
+
+                    <p>${escapeHTML(app.company)}</p>
+
+                    <p>📍 ${escapeHTML(app.location)}</p>
+
+                    <p>Applied on: ${formatDate(app.date)}</p>
+
+                    <span class="application-status">
+                        ${escapeHTML(app.status)}
+                    </span>
+
+                    ${url ? `
+                        <br>
+                        <a href="${escapeHTML(url)}"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            View Job
+                        </a>
+                    ` : ''}
+
+                </article>
+            `;
+        }).join('');
+    }
+
+    loadApplications();
+</script>
+
+</body>
+</html>
