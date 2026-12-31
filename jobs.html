@@ -1,1 +1,561 @@
-<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Find jobs | CareerAI</title><link rel="stylesheet" href="app.css"></head><body><header></header><main class="container page"><div class="page-title"><div><small>JOB DISCOVERY</small><h1>Find your next<br><i>opportunity.</i></h1></div></div><div class="job-search"><input id="query" placeholder="Search roles, skills, companies"><select id="location"><option>All locations</option><option>Remote</option><option>Bengaluru</option><option>Mumbai</option></select><button class="btn primary" id="search">Search</button></div><div id="jobs" class="jobs-grid"></div></main><script src="app.js"></script><script>initShell('jobs');const data=[['Junior Frontend Developer','BrightLabs','Bengaluru · Hybrid','Full-time'],['Product Design Intern','Nimble Studio','Remote · India','Internship'],['Business Analyst — Graduate','Northstar','Mumbai · On-site','Full-time'],['Data Science Trainee','Quantix','Bengaluru · Hybrid','Graduate program'],['Marketing Intern','Goodfolk','Mumbai · Hybrid','Internship']];let tracker=store.get('careeraiTracker',{});function draw(list=data){jobs.innerHTML=list.map((j,i)=>`<article class="job-card"><small>${j[3]}</small><h2>${j[0]}</h2><p>${j[1]}<br>${j[2]}</p><button class="btn outline" onclick="apply(${i})">${tracker[i]?'Applied ✓':'Apply now →'}</button><button class="save-link" onclick="visit(${i})">View & save</button></article>`).join('')}function apply(i){tracker[i]='applied';store.set('careeraiTracker',tracker);draw();toast('Application added to tracker')}function visit(i){let v=store.get('careeraiVisited',[]);if(!v.includes(i))v.push(i);store.set('careeraiVisited',v);toast('Job saved as visited')}draw();search.onclick=()=>draw(data.filter(j=>(!query.value||j.join(' ').toLowerCase().includes(query.value.toLowerCase()))&&(location.value==='All locations'||j[2].includes(location.value))))</script></body></html>
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Find Jobs | CareerAI</title>
+
+<link rel="stylesheet" href="app.css">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="app.js"></script>
+
+<style>
+.jobs-section{max-width:1150px;margin:45px auto;padding:0 20px 60px}
+.jobs-heading{margin-bottom:30px}
+.jobs-heading small{color:#65766b;font-size:12px;letter-spacing:1px;font-weight:600}
+.jobs-heading h1{font-size:clamp(30px,5vw,42px);margin:8px 0;color:#172b24}
+.jobs-heading p{color:#777;margin-top:8px}
+.job-search-box{display:flex;gap:12px;margin:28px 0;align-items:stretch}
+.job-search-box input{flex:1;min-width:0;padding:15px 17px;border:1px solid #d9ded8;border-radius:9px;background:#fff;color:#172b24;font-size:14px;outline:none;font-family:inherit}
+.job-search-box input:focus{border-color:#829c66;box-shadow:0 0 0 3px rgba(130,156,102,.12)}
+.job-search-box button,.load-more-btn{border:1px solid #1c332a;background:#1c332a;color:#fff;padding:0 24px;min-height:48px;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap}
+.job-search-box button:hover,.load-more-btn:hover{background:#c9ef76;border-color:#c9ef76;color:#172b24}
+.jobs-info{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+.jobs-info h3{margin:0;color:#172b24;font-size:19px}
+.jobs-info span{color:#777;font-size:13px}
+.jobs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.job-card{background:#fff;border:1px solid #e8e8e2;border-radius:13px;padding:23px;box-shadow:0 4px 18px rgba(0,0,0,.035);transition:.25s;display:flex;flex-direction:column}
+.job-card:hover{transform:translateY(-4px);box-shadow:0 10px 25px rgba(0,0,0,.07);border-color:#cbd9bc}
+.job-source{font-size:10px;font-weight:700;color:#778176;letter-spacing:.6px;text-transform:uppercase}
+.job-card h3{font-size:19px;line-height:1.35;margin:12px 0 7px;color:#202820}
+.job-company{color:#617e4e;font-weight:700;font-size:14px}
+.job-details{display:flex;flex-wrap:wrap;gap:8px;margin:17px 0}
+.job-tag{background:#f1f3e9;color:#536647;padding:7px 10px;border-radius:6px;font-size:11px}
+.job-description{color:#777;font-size:13px;line-height:1.65;margin:5px 0 15px;overflow-wrap:anywhere;flex:1}
+.job-apply{display:block;width:100%;text-align:center;box-sizing:border-box;border:1px solid #1c332a;background:#1c332a;color:#fff;text-decoration:none;padding:12px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;margin-top:10px;font-family:inherit;transition:.2s}
+.job-apply:hover{background:#c9ef76;border-color:#c9ef76;color:#172b24}
+.job-apply:disabled{opacity:.85;cursor:not-allowed}
+.job-apply.applied,.job-apply.saved{background:#e8f4df;color:#386b36;border-color:#c8dfb8;opacity:1}
+.job-apply.saving{background:#f1f3e9;color:#536647;border-color:#d9ded8}
+.job-save{background:#fff;color:#1c332a;border:1px solid #1c332a}
+.job-save:hover{background:#f1f5eb}
+.job-notice{display:none;padding:12px 16px;border-radius:8px;margin:15px 0 20px;font-size:13px;line-height:1.5}
+.job-notice.success{display:block;background:#e8f4df;color:#386b36}
+.job-notice.error{display:block;background:#feecec;color:#b42318}
+.jobs-message{text-align:center;padding:45px 15px;color:#777;grid-column:1/-1;background:#fff;border:1px solid #e8e8e2;border-radius:12px}
+.jobs-message h3{color:#1c332a}
+.load-more-wrap{text-align:center;margin-top:32px}
+.load-more-btn{padding:13px 28px}
+@media(max-width:900px){.jobs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+.jobs-section{margin-top:25px}
+.jobs-grid{grid-template-columns:1fr}
+.job-search-box{flex-wrap:wrap}
+.job-search-box input{width:100%;flex-basis:100%}
+.job-search-box button{flex:1;min-width:0;padding:12px 10px}
+.jobs-info{align-items:flex-start;flex-direction:column}
+}
+</style>
+</head>
+
+<body>
+<header></header>
+
+<main class="jobs-section">
+    <div class="jobs-heading">
+        <small>CAREER OPPORTUNITIES</small>
+        <h1>Find Your Next Job</h1>
+        <p>Explore opportunities from companies across India.</p>
+    </div>
+
+    <div class="job-search-box">
+        <input type="text" id="jobSearchInput" placeholder="Search job title, company or location...">
+        <button id="searchJobsBtn">Search</button>
+        <button id="clearSearchBtn">All Jobs</button>
+    </div>
+
+    <div id="jobNotice" class="job-notice"></div>
+
+    <div class="jobs-info">
+        <h3 id="jobsCount">Available Jobs</h3>
+        <span id="jobsStatus">Loading jobs...</span>
+    </div>
+
+    <div class="jobs-grid" id="jobsGrid">
+        <div class="jobs-message">Loading jobs...</div>
+    </div>
+
+    <div class="load-more-wrap">
+        <button class="load-more-btn" id="loadMoreBtn" style="display:none">
+            Load More Jobs
+        </button>
+    </div>
+</main>
+
+<script>
+const db = window.supabase.createClient(
+    window.CAREERAI_SUPABASE_URL,
+    window.CAREERAI_SUPABASE_PUBLISHABLE_KEY
+);
+
+const jobsGrid = document.getElementById("jobsGrid");
+const jobsCount = document.getElementById("jobsCount");
+const jobsStatus = document.getElementById("jobsStatus");
+const searchInput = document.getElementById("jobSearchInput");
+const searchBtn = document.getElementById("searchJobsBtn");
+const clearSearchBtn = document.getElementById("clearSearchBtn");
+const loadMoreBtn = document.getElementById("loadMoreBtn");
+const jobNotice = document.getElementById("jobNotice");
+
+let currentUser = null;
+let appliedJobIds = new Set();
+let savedJobIds = new Set();
+let adminJobs = [];
+let liveJobs = [];
+let currentPage = 1;
+let totalLiveJobs = 0;
+let loading = false;
+let filteredJobs = null;
+
+const PAGE_LIMIT = 50;
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+    })[char]);
+}
+
+function safeURL(value) {
+    try {
+        const url = new URL(value);
+        return ["https:","http:"].includes(url.protocol) ? url.href : null;
+    } catch {
+        return null;
+    }
+}
+
+function getJobKey(job) {
+    return (job.external ? "adzuna_" : "careerai_") + String(job.id);
+}
+
+function showNotice(message,type="success") {
+    jobNotice.textContent = message;
+    jobNotice.className = "job-notice " + type;
+
+    if(type==="success") {
+        setTimeout(()=>{
+            jobNotice.className="job-notice";
+            jobNotice.textContent="";
+        },3500);
+    }
+}
+
+/* LOAD USER AND SAVED/APPLIED HISTORY */
+
+async function loadUser() {
+    const {data,error} = await db.auth.getUser();
+    if(error) console.error(error);
+
+    currentUser = data?.user || null;
+    savedJobIds = new Set();
+    appliedJobIds = new Set();
+
+    if(!currentUser) return;
+
+    const [savedResult,internalResult,externalResult] = await Promise.all([
+        db.from("saved_jobs").select("source,job_ref").eq("user_id",currentUser.id),
+        db.from("applications").select("job_id").eq("user_id",currentUser.id),
+        db.from("external_applications").select("external_job_id").eq("user_id",currentUser.id)
+    ]);
+
+    if(savedResult.error) console.error("Saved jobs:",savedResult.error);
+    else (savedResult.data||[]).forEach(item=>{
+        savedJobIds.add(item.source+"_"+String(item.job_ref));
+    });
+
+    if(internalResult.error) console.error("Applications:",internalResult.error);
+    else (internalResult.data||[]).forEach(item=>{
+        appliedJobIds.add("careerai_"+String(item.job_id));
+    });
+
+    if(externalResult.error) console.error("External applications:",externalResult.error);
+    else (externalResult.data||[]).forEach(item=>{
+        appliedJobIds.add("adzuna_"+String(item.external_job_id));
+    });
+}
+
+/* LOAD CAREERAI JOBS */
+
+async function loadAdminJobs() {
+    const {data,error} = await db.from("jobs")
+        .select("*")
+        .eq("status","published")
+        .order("created_at",{ascending:false});
+
+    if(error) {
+        console.error(error);
+        adminJobs=[];
+        return;
+    }
+    adminJobs=data||[];
+}
+
+/* LOAD ADZUNA JOBS */
+
+async function loadLiveJobs(page) {
+    const {data,error}=await db.functions.invoke("adzuna-jobs",{
+        body:{keyword:"jobs",location:"",page,limit:PAGE_LIMIT}
+    });
+
+    if(error) throw error;
+    if(!data || data.success===false) throw new Error(data?.error||"Unable to load live jobs.");
+
+    totalLiveJobs=Number(data.total||0);
+
+    const existingIds=new Set(liveJobs.map(job=>String(job.id)));
+
+    (data.jobs||[]).forEach(job=>{
+        if(!existingIds.has(String(job.id))) {
+            liveJobs.push({
+                id:job.id,
+                title:job.title,
+                company:job.company,
+                location:job.location,
+                description:job.description,
+                salary_min:job.salary_min,
+                salary_max:job.salary_max,
+                job_type:job.job_type,
+                apply_url:job.apply_url,
+                source:"Adzuna",
+                external:true
+            });
+        }
+    });
+
+    currentPage=page;
+}
+
+function formatSalary(job) {
+    const min=Number(job.salary_min);
+    const max=Number(job.salary_max);
+
+    if(min&&max) return "₹"+min.toLocaleString("en-IN")+" - ₹"+max.toLocaleString("en-IN");
+    if(min) return "From ₹"+min.toLocaleString("en-IN");
+    if(max) return "Up to ₹"+max.toLocaleString("en-IN");
+    return job.salary||"Salary not specified";
+}
+
+/* JOB CARD */
+
+function renderJob(job,index) {
+    const key=getJobKey(job);
+    const saved=savedJobIds.has(key);
+    const applied=appliedJobIds.has(key);
+    const applyURL=job.external?safeURL(job.apply_url):null;
+    const description=job.description||"No description available.";
+
+    return `
+    <article class="job-card">
+        <div class="job-source">${job.external?"LIVE JOB • ADZUNA":"CAREERAI JOB"}</div>
+        <h3>${escapeHTML(job.title)}</h3>
+        <div class="job-company">${escapeHTML(job.company||"Company not specified")}</div>
+
+        <div class="job-details">
+            <span class="job-tag">📍 ${escapeHTML(job.location||"Location not specified")}</span>
+            <span class="job-tag">💰 ${escapeHTML(formatSalary(job))}</span>
+            ${job.job_type?`<span class="job-tag">${escapeHTML(job.job_type)}</span>`:""}
+        </div>
+
+        <p class="job-description">
+            ${escapeHTML(description.slice(0,220))}${description.length>220?"...":""}
+        </p>
+
+        <button class="job-apply job-save ${saved?"saved":""}"
+            data-save-index="${index}" ${saved?"disabled":""}>
+            ${saved?"Saved ✓":"☆ Save Job"}
+        </button>
+
+        ${job.external
+            ? `${applyURL?`<a class="job-apply" href="${escapeHTML(applyURL)}" target="_blank" rel="noopener noreferrer">Apply on Adzuna</a>`:""}
+               <button class="job-apply ${applied?"applied":""}" data-apply-index="${index}" ${applied?"disabled":""}>
+               ${applied?"Applied ✓":"Mark as Applied"}</button>`
+            : `<button class="job-apply ${applied?"applied":""}" data-apply-index="${index}" ${applied?"disabled":""}>
+               ${applied?"Already Applied ✓":"Apply Now"}</button>`
+        }
+    </article>`;
+}
+
+/* DISPLAY */
+
+function displayJobs() {
+    const allJobs=[...adminJobs,...liveJobs];
+    const jobsToShow=filteredJobs===null?allJobs:filteredJobs;
+
+    jobsCount.textContent=`Available Jobs (${jobsToShow.length})`;
+
+    jobsGrid.innerHTML=jobsToShow.length
+        ?jobsToShow.map((job,index)=>renderJob(job,index)).join("")
+        :`<div class="jobs-message"><h3>No jobs found</h3><p>Try another search.</p></div>`;
+
+    loadMoreBtn.style.display=filteredJobs===null&&liveJobs.length<totalLiveJobs?"inline-block":"none";
+    jobsStatus.textContent=`${liveJobs.length.toLocaleString("en-IN")} of ${totalLiveJobs.toLocaleString("en-IN")} live jobs loaded`;
+}
+
+/* SAVE JOB */
+
+async function saveJob(job,button) {
+    if(!currentUser) {
+        showNotice("Please login to save jobs.","error");
+        setTimeout(()=>location.href="login.html",1200);
+        return;
+    }
+
+    const source=job.external?"adzuna":"careerai";
+    const ref=String(job.id);
+    const key=source+"_"+ref;
+
+    if(savedJobIds.has(key)) return;
+
+    button.disabled=true;
+    button.textContent="Saving...";
+    button.classList.add("saving");
+
+    const {error}=await db.from("saved_jobs").insert({
+        user_id:currentUser.id,
+        source:source,
+        job_ref:ref,
+        job_title:job.title||"Job",
+        company:job.company||"",
+        location:job.location||"",
+        description:job.description||"",
+        salary:formatSalary(job),
+        job_type:job.job_type||"",
+        apply_url:safeURL(job.apply_url)
+    });
+
+    if(error) {
+        if(error.code==="23505") {
+            savedJobIds.add(key);
+            button.textContent="Saved ✓";
+            button.classList.remove("saving");
+            button.classList.add("saved");
+            return;
+        }
+
+        console.error(error);
+        button.disabled=false;
+        button.textContent="☆ Save Job";
+        button.classList.remove("saving");
+        showNotice("Unable to save job: "+error.message,"error");
+        return;
+    }
+
+    savedJobIds.add(key);
+    button.textContent="Saved ✓";
+    button.classList.remove("saving");
+    button.classList.add("saved");
+    showNotice("Job saved successfully! Open Application Tracker to view it.");
+}
+
+/* APPLY INTERNAL JOB */
+
+async function applyJob(job,button) {
+    if(!currentUser) {
+        showNotice("Please login to apply.","error");
+        setTimeout(()=>location.href="login.html",1200);
+        return;
+    }
+
+    const key=getJobKey(job);
+    if(appliedJobIds.has(key)) return;
+
+    button.disabled=true;
+    button.textContent="Applying...";
+    button.classList.add("saving");
+
+    const {error}=await db.from("applications").insert({
+        job_id:job.id,
+        user_id:currentUser.id,
+        status:"pending"
+    });
+
+    if(error) {
+        if(error.code==="23505") {
+            appliedJobIds.add(key);
+            button.textContent="Already Applied ✓";
+            button.classList.remove("saving");
+            button.classList.add("applied");
+            return;
+        }
+        button.disabled=false;
+        button.textContent="Apply Now";
+        button.classList.remove("saving");
+        showNotice("Application failed: "+error.message,"error");
+        return;
+    }
+
+    appliedJobIds.add(key);
+    button.textContent="Applied ✓";
+    button.classList.remove("saving");
+    button.classList.add("applied");
+    showNotice("Application submitted successfully!");
+}
+
+/* APPLY EXTERNAL JOB */
+
+async function markExternalJobApplied(job,button) {
+    if(!currentUser) {
+        showNotice("Please login first.","error");
+        setTimeout(()=>location.href="login.html",1200);
+        return;
+    }
+
+    const key=getJobKey(job);
+    if(appliedJobIds.has(key)) return;
+
+    button.disabled=true;
+    button.textContent="Saving...";
+    button.classList.add("saving");
+
+    const {error}=await db.from("external_applications").insert({
+        user_id:currentUser.id,
+        external_job_id:String(job.id),
+        job_title:job.title||"Job",
+        company:job.company||"",
+        location:job.location||"",
+        apply_url:safeURL(job.apply_url),
+        status:"applied"
+    });
+
+    if(error) {
+        if(error.code==="23505") {
+            appliedJobIds.add(key);
+            button.textContent="Applied ✓";
+            button.classList.remove("saving");
+            button.classList.add("applied");
+            return;
+        }
+        button.disabled=false;
+        button.textContent="Mark as Applied";
+        button.classList.remove("saving");
+        showNotice("Unable to save: "+error.message,"error");
+        return;
+    }
+
+    appliedJobIds.add(key);
+    button.textContent="Applied ✓";
+    button.classList.remove("saving");
+    button.classList.add("applied");
+    showNotice("Job saved to your application tracker!");
+}
+
+/* BUTTON EVENTS */
+
+jobsGrid.addEventListener("click",async event=>{
+    const button=event.target.closest("button");
+    if(!button||button.disabled) return;
+
+    const allJobs=filteredJobs===null?[...adminJobs,...liveJobs]:filteredJobs;
+    const index=Number(button.dataset.saveIndex ?? button.dataset.applyIndex);
+    const job=allJobs[index];
+
+    if(!job) return;
+
+    if(button.hasAttribute("data-save-index")) {
+        await saveJob(job,button);
+    } else if(button.hasAttribute("data-apply-index")) {
+        if(job.external) await markExternalJobApplied(job,button);
+        else await applyJob(job,button);
+    }
+});
+
+/* SEARCH */
+
+function searchJobs() {
+    const keyword=searchInput.value.trim().toLowerCase();
+    const allJobs=[...adminJobs,...liveJobs];
+
+    filteredJobs=keyword?allJobs.filter(job=>{
+        return [job.title,job.company,job.location,job.description,job.job_type]
+            .join(" ").toLowerCase().includes(keyword);
+    }):null;
+
+    displayJobs();
+}
+
+function showAllJobs() {
+    searchInput.value="";
+    filteredJobs=null;
+    displayJobs();
+}
+
+/* LOAD MORE */
+
+async function loadMoreJobs() {
+    if(loading) return;
+
+    loading=true;
+    loadMoreBtn.disabled=true;
+    loadMoreBtn.textContent="Loading...";
+
+    try {
+        await loadLiveJobs(currentPage+1);
+        displayJobs();
+    } catch(error) {
+        console.error(error);
+        showNotice("Unable to load more jobs.","error");
+    } finally {
+        loading=false;
+        loadMoreBtn.disabled=false;
+        loadMoreBtn.textContent="Load More Jobs";
+    }
+}
+
+/* INITIAL LOAD */
+
+async function startAllJobs() {
+    if(loading) return;
+
+    loading=true;
+    loadMoreBtn.style.display="none";
+    jobsGrid.innerHTML=`<div class="jobs-message">Loading all jobs...</div>`;
+    jobsStatus.textContent="Please wait...";
+
+    currentPage=1;
+    liveJobs=[];
+    totalLiveJobs=0;
+    filteredJobs=null;
+    searchInput.value="";
+
+    try {
+        await Promise.all([loadAdminJobs(),loadLiveJobs(1)]);
+        displayJobs();
+    } catch(error) {
+        console.error(error);
+        displayJobs();
+        jobsStatus.textContent="Live jobs could not be loaded.";
+    } finally {
+        loading=false;
+    }
+}
+
+searchBtn.addEventListener("click",searchJobs);
+clearSearchBtn.addEventListener("click",showAllJobs);
+searchInput.addEventListener("keydown",event=>{
+    if(event.key==="Enter") searchJobs();
+});
+loadMoreBtn.addEventListener("click",loadMoreJobs);
+
+async function initJobsPage() {
+    if(typeof initShell==="function") initShell("jobs");
+    await loadUser();
+    await startAllJobs();
+}
+
+initJobsPage();
+</script>
+</body>
+</html>
